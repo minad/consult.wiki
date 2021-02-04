@@ -1,12 +1,12 @@
-# Configuration
+* Configuration
 
-**Feel free to add Consult-related configuration snippets here!**
+*Feel free to add Consult-related configuration snippets here!*
 
-## Narrowing which-key help without delay
+** Narrowing which-key help without delay
 
 After pressing `consult-narrow-key`, the which-key menu should appear immediately. See https://github.com/minad/consult/issues/191.
 
-~~~ elisp
+#+begin_src elisp
 (defun immediate-which-key-for-narrow (fun &rest args)
   (let* ((refresh t)
          (timer (and consult-narrow-key
@@ -23,8 +23,21 @@ After pressing `consult-narrow-key`, the which-key menu should appear immediatel
       (when timer
         (cancel-timer timer)))))
 (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
-~~~
+#+end_src
 
-# Commands
+* Buffer sources
+
+  If you use org, you can simulate =org-switchb= defining a source
+  containing only your org buffers:
+  #+begin_src elisp
+  (add-to-list 'consult-buffer-sources
+               (list :name     "Org"
+                     :narrow   ?o
+                     :category 'consult-new
+                     :items    (lambda () (mapcar #'buffer-name (org-buffer-list))))
+               'append)
+  #+end_src
+
+* Commands
 
 **Feel free to add Consult-related command snippets here!**
