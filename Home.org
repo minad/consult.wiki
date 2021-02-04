@@ -4,7 +4,7 @@
 
 ** Narrowing which-key help without delay
 
-After pressing =consult-narrow-key), the which-key menu should appear immediately ([[https://github.com/minad/consult/issues/191][#191]]).
+After pressing =consult-narrow-key=, the which-key menu should appear immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 
 #+begin_src elisp
 (defun immediate-which-key-for-narrow (fun &rest args)
@@ -25,10 +25,11 @@ After pressing =consult-narrow-key), the which-key menu should appear immediatel
 (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
 #+end_src
 
-* Buffer sources
+* Buffer Sources
 
-  If you use org, you can simulate =org-switchb= defining a source
-  containing only your org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
+** Org Buffers
+  If you use Org, you can simulate =org-switchb= defining a source
+  containing only your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
 #+begin_src elisp
 (autoload 'org-buffer-list "org")
