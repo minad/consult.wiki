@@ -4,7 +4,7 @@
 
 ## Narrowing which-key help without delay
 
-After pressing `consult-narrow-key`, the which-key menu should appear immediately (#191).
+After pressing `consult-narrow-key`, the which-key menu should appear immediately. See https://github.com/minad/consult/issues/191.
 
 ~~~ elisp
 (defun immediate-which-key-for-narrow (fun &rest args)
