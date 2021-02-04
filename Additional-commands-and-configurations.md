@@ -1,1 +1,0 @@
-Please contribute small commands and configuration snippets here!
