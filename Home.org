@@ -4,7 +4,7 @@
 
 ** Narrowing which-key help without delay
 
-After pressing `consult-narrow-key`, the which-key menu should appear immediately. See https://github.com/minad/consult/issues/191.
+After pressing =consult-narrow-key), the which-key menu should appear immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 
 #+begin_src elisp
 (defun immediate-which-key-for-narrow (fun &rest args)
@@ -28,16 +28,17 @@ After pressing `consult-narrow-key`, the which-key menu should appear immediatel
 * Buffer sources
 
   If you use org, you can simulate =org-switchb= defining a source
-  containing only your org buffers:
-  #+begin_src elisp
-  (add-to-list 'consult-buffer-sources
-               (list :name     "Org"
-                     :narrow   ?o
-                     :category 'consult-new
-                     :items    (lambda () (mapcar #'buffer-name (org-buffer-list))))
-               'append)
-  #+end_src
+  containing only your org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
+
+#+begin_src elisp
+(autoload 'org-buffer-list "org")
+(defvar org-buffer-source
+  `(:name     "Org"
+    :narrow   ?o
+    :category buffer
+    :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
+#+end_src
 
 * Commands
 
-**Feel free to add Consult-related command snippets here!**
+*Feel free to add Consult-related command snippets here!*
