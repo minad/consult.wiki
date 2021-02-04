@@ -28,8 +28,9 @@ After pressing =consult-narrow-key=, the which-key menu should appear immediatel
 * Buffer Sources
 
 ** Org Buffers
-  If you use Org, you can simulate =org-switchb= defining a source
-  containing only your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
+
+If you use Org, you can simulate =org-switchb= defining a source
+containing only your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
 #+begin_src elisp
 (autoload 'org-buffer-list "org")
