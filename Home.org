@@ -1,6 +1,6 @@
 * Configuration
 
-*Feel free to add Consult-related configuration snippets here!*
+*Please add useful Consult-related configuration snippets here!*
 
 ** Start command with initial narrowing
 
@@ -44,6 +44,8 @@ After pressing =consult-narrow-key=, the which-key menu should appear immediatel
 
 * Buffer Sources
 
+*Please add useful Consult multi sources here!*
+
 ** Org Buffers
 
 If you use Org, you can simulate =org-switchb= defining a source
@@ -60,4 +62,4 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
 
 * Commands
 
-*Feel free to add Consult-related command snippets here!*
+*Please add useful Consult-related command snippets here!*
