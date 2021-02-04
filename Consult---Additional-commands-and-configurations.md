@@ -1,1 +1,1 @@
-## Please contribute small commands and configuration snippets here!
+**Feel free to add command and configuration snippets here!**
