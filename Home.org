@@ -63,3 +63,12 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
 * Commands
 
 *Please add useful Consult-related command snippets here!*
+
+** Separate command to find using fd
+
+~~~ elisp
+(defun find-fd (&optional dir initial)
+  (interactive "P")
+  (let ((consult-find-command "fd --color=never --full-path ARG OPTS"))
+    (consult-find dir initial)))
+~~~
