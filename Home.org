@@ -2,6 +2,14 @@
 
 *Please add useful Consult-related configuration snippets here!*
 
+** consult-outline support for eshell prompts
+
+Quick jumping to prompts in eshell via =consult-outline=
+
+#+begin_src elisp
+(add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
+#+end_src
+
 ** Start command with initial narrowing
 
 Start with initial narrowing ([[https://github.com/minad/consult/issues/203][#203]]). Note that there
