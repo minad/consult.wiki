@@ -64,7 +64,7 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
 
 *Please add useful Consult-related command snippets here!*
 
-** Separate command to find using fd
+** Command to find using fd
 
 #+begin_src elisp
 (defun find-fd (&optional dir initial)
