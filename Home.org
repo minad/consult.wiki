@@ -4,7 +4,7 @@
 
 ** consult-outline support for eshell prompts
 
-Quick jumping to prompts in eshell via =consult-outline=
+In order to support quick jumping to prompts in eshell via =consult-outline= we can set the =outline-regexp= appropriately in the =eshell-mode=.
 
 #+begin_src elisp
 (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
