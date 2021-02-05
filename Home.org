@@ -66,9 +66,9 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
 
 ** Separate command to find using fd
 
-~~~ elisp
+#+begin_src elisp
 (defun find-fd (&optional dir initial)
   (interactive "P")
   (let ((consult-find-command "fd --color=never --full-path ARG OPTS"))
     (consult-find dir initial)))
-~~~
+#+end_src
