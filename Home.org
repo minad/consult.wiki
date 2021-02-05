@@ -1,3 +1,5 @@
+Consult is documented in the [[https://github.com/minad/consult/blob/main/README.org][README]], see in particular the [[https://github.com/minad/consult/blob/main/README.org#configuration][configuration section]]. On this wiki page auxiliary configuration and small utility commands are documented. Feel free to contribute your own useful configuration snippets, candidate multi sources or Consult-related commands!
+
 * Configuration
 
 ** consult-outline support for eshell prompts
