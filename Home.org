@@ -10,7 +10,7 @@ In order to support quick jumping to prompts in eshell via =consult-outline= we 
 (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
 #+end_src
 
-** Hide all buffer sources, except normal buffers in consult-buffer by default
+** Hide all sources, except normal buffers in consult-buffer by default
 
 Makes only the open buffers list visible when calling =consult-buffer= command by hiding the other sources, but still
 allowing the narrowing to recent files (by typing =f SPC=), bookmarks (=m SPC=) and project buffer and/or files (=p SPC=).
@@ -19,7 +19,7 @@ See issue [[https://github.com/minad/consult/issues/203][#203]] for more context
 
 #+begin_src elisp
 (dolist (src consult-buffer-sources)
-  (unless (eq src 'consult--source-buffer))
+  (unless (eq src 'consult--source-buffer)
     (set src (plist-put (symbol-value src) :hidden t))))
 #+end_src
 
