@@ -79,6 +79,66 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
     :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
 #+end_src
 
+** Don't preview X windows (EXWM)
+
+   This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
+
+   Consult's buffer preview functionality causes some issues when used
+   with EXWM. Because EXWM can only display an X buffer in one window
+   at a time, previewing the buffer removes it from the original
+   window. If the buffer is shown in another frame, it will also fail
+   to restore the X buffer after finishing buffer selection.
+   
+   To get around this, we can define a new buffer state function which
+   checks whether the buffer is an EXWM buffer before deciding whether
+   it should preview the contents or not. Note that the following
+   snippet *requires lexical bindings* to work properly:
+
+   #+BEGIN_SRC emacs-lisp 
+     (defun consult-buffer-state-no-x ()
+       "Buffer state function that doesn't preview X buffers."
+       (let ((orig-state (consult--buffer-state))
+	     (filter (lambda (cand restore)
+		       (if (or restore
+			       (let ((buffer (get-buffer cand)))
+				 (and buffer
+				      (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
+			   cand
+			 nil))))
+	 (lambda (cand restore)
+	   (funcall orig-state (funcall filter cand restore) restore))))
+
+
+     (setq consult--source-buffer
+	   (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
+   #+END_SRC
+
+
+   This snippet defines a new ~:state~ function
+   (~consult-buffer-state-no-x~) that we then use to replace the
+   current ~:state~ function of ~consult--source-buffer~.
+
+   As mentioned, *this requires lexical bindings* to work. For more
+   info, see [[https://github.com/minad/consult/issues/204#issuecomment-774530268][this comment and the following discussion]] on issue #204.
+
+   Lexical binding is usually specified as a [[https://www.gnu.org/software/emacs/manual/html_node/emacs/File-Variables.html#File-Variables][file-local variable]]. To
+   activate lexical binding, add ~;;-*- lexical-binding: t; -*-~ to
+   the top of your source file. If you use a literate org file, adding
+   this block to the very top of it should do the trick:
+
+   #+begin_example
+     ,#+BEGIN_SRC emacs-lisp :comments no :tangle yes
+       ;; -*- lexical-binding: t; -*-
+     ,#+END_SRC
+   #+end_example
+
+   Turning off comments assures that only the code is tangled.
+   Otherwise the first line could contain information about what file
+   the code was tangled from.
+
+   To learn more about lexical bindings, visit [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Lexical-Binding.html][the Lexical Binding
+   chapter of the Emacs elisp manual]].
+
 * Commands
 
 ** Command to find using fd
