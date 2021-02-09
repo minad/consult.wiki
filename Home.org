@@ -147,3 +147,13 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
   (let ((consult-find-command "fd --color=never --full-path ARG OPTS"))
     (consult-find dir initial)))
 #+end_src
+
+** Start consult-line search with symbol at point
+
+The symbol at point can be passed as initial argument to consult-line.
+
+#+begin_src elisp
+(defun consult-line-at-point ()
+  (interactive)
+  (consult-line (thing-at-point 'symbol)))
+#+end_src
