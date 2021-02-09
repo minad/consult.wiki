@@ -23,6 +23,21 @@ chapter of the Emacs elisp manual]].
 
 * Configuration
 
+** Add command-local keybinding
+
+For example if `consult-line` is bound to `C-s`, you may
+want to load the latest search term when pressing `C-s C-s`.
+This can be achieved by binding `C-s` in the consult-line local keymap.
+
+#+begin_src elisp
+(defvar my-consult-line-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map "\C-s" #'previous-history-element)
+    map))
+
+(setf (alist-get #'consult-line consult-config) '(:keymap my-consult-line-map))
+#+end_src
+
 ** consult-outline support for eshell prompts
 
 In order to support quick jumping to prompts in eshell via =consult-outline= we can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
