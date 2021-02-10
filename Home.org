@@ -40,7 +40,7 @@ This can be achieved by binding `C-s` in the consult-line local keymap.
 (setf (alist-get #'consult-line consult-config) (list :keymap my-consult-line-map))
 #+end_src
 
-** consult-outline support for eshell prompts
+** ~consult-outline~ support for eshell prompts
 
  In order to support quick jumping to prompts in eshell via =consult-outline= we
  can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
@@ -49,7 +49,7 @@ This can be achieved by binding `C-s` in the consult-line local keymap.
  (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
  #+end_src
 
-** Hide all sources, except normal buffers in consult-buffer by default
+** Hide all sources, except normal buffers in ~consult-buffer~ by default
 
 Makes only the open buffers list visible when calling =consult-buffer= command
 by hiding the other sources, but still allowing the narrowing to recent files
@@ -161,7 +161,7 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
 * Commands
 
-** Command to find using fd
+** Find files using fd
 
 #+begin_src elisp
 (defun find-fd (&optional dir initial)
@@ -170,7 +170,7 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
     (consult-find dir initial)))
 #+end_src
 
-** Start consult-line search with symbol at point
+** Start ~consult-line~ search with symbol at point
 
 The symbol at point can be passed as initial argument to consult-line.
 
