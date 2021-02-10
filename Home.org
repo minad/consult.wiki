@@ -1,25 +1,27 @@
-Consult is documented in the [[https://github.com/minad/consult/blob/main/README.org][README]], see in particular the [[https://github.com/minad/consult/blob/main/README.org#configuration][configuration section]]. On this wiki page auxiliary configuration and small utility commands are documented. Feel free to contribute your own useful configuration snippets, candidate multi sources or Consult-related commands!
+Consult is documented in the [[https://github.com/minad/consult/blob/main/README.org][README]], see in particular the [[https://github.com/minad/consult/blob/main/README.org#configuration][configuration
+section]]. On this wiki page auxiliary configuration and small utility commands
+are documented. Feel free to contribute your own useful configuration snippets,
+candidate multi sources or Consult-related commands!
 
-The snippets on this page *require lexical bindings* to work. For more
-info, see [[https://github.com/minad/consult/issues/204#issuecomment-774530268][this comment and the following discussion]] on issue #204.
+The snippets on this page *require lexical bindings* to work. For more info, see
+[[https://github.com/minad/consult/issues/204#issuecomment-774530268][this comment and the following discussion]] on issue #204.
 
-Lexical binding is usually specified as a [[https://www.gnu.org/software/emacs/manual/html_node/emacs/File-Variables.html#File-Variables][file-local variable]]. To
-activate lexical binding, add ~;;-*- lexical-binding: t; -*-~ to
-the top of your source file. If you use a literate org file, adding
-this block to the very top of it should do the trick:
+Lexical binding is usually specified as a [[https://www.gnu.org/software/emacs/manual/html_node/emacs/File-Variables.html#File-Variables][file-local variable]]. To activate
+lexical binding, add ~;; -*- lexical-binding: t -*-~ to the top of your source
+file. If you use a literate org file, adding this block to the very top of it
+should do the trick:
 
 #+begin_example
   ,#+begin_src emacs-lisp :comments no :tangle yes
-    ;; -*- lexical-binding: t; -*-
+    ;; -*- lexical-binding: t -*-
   ,#+end_src
 #+end_example
 
-Turning off comments assures that only the code is tangled.
-Otherwise the first line could contain information about what file
-the code was tangled from.
+Turning off comments assures that only the code is tangled. Otherwise the first
+line could contain information about what file the code was tangled from.
 
-To learn more about lexical bindings, visit [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Lexical-Binding.html][the Lexical Binding
-chapter of the Emacs elisp manual]].
+To learn more about lexical bindings, visit [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Lexical-Binding.html][the Lexical Binding chapter of the
+Emacs elisp manual]].
 
 * Configuration
 
@@ -40,16 +42,19 @@ This can be achieved by binding `C-s` in the consult-line local keymap.
 
 ** consult-outline support for eshell prompts
 
-In order to support quick jumping to prompts in eshell via =consult-outline= we can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
+ In order to support quick jumping to prompts in eshell via =consult-outline= we
+ can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
 
-#+begin_src elisp
-(add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
-#+end_src
+ #+begin_src elisp
+ (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
+ #+end_src
 
 ** Hide all sources, except normal buffers in consult-buffer by default
 
-Makes only the open buffers list visible when calling =consult-buffer= command by hiding the other sources, but still
-allowing the narrowing to recent files (by typing =f SPC=), bookmarks (=m SPC=) and project buffer and/or files (=p SPC=).
+Makes only the open buffers list visible when calling =consult-buffer= command
+by hiding the other sources, but still allowing the narrowing to recent files
+(by typing =f SPC=), bookmarks (=m SPC=) and project buffer and/or files (=p
+SPC=).
 
 See issue [[https://github.com/minad/consult/issues/203][#203]] for more context and use case example.
 
@@ -61,8 +66,9 @@ See issue [[https://github.com/minad/consult/issues/203][#203]] for more context
 
 ** Start command with initial narrowing
 
-Start with initial narrowing ([[https://github.com/minad/consult/issues/203][#203]]). Note that there
-is also the possibility to mark sources as initially =:hidden=. This is an alternative to initial narrowing.
+Start with initial narrowing ([[https://github.com/minad/consult/issues/203][#203]]). Note that there is also the possibility to
+mark sources as initially =:hidden=. This is an alternative to initial
+narrowing.
 
 #+begin_src elisp
 ;; Configure initial narrowing per command
@@ -78,7 +84,8 @@ is also the possibility to mark sources as initially =:hidden=. This is an alter
 
 ** Narrowing which-key help without delay
 
-After pressing =consult-narrow-key=, the which-key menu should appear immediately ([[https://github.com/minad/consult/issues/191][#191]]).
+After pressing =consult-narrow-key=, the which-key menu should appear
+immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 
 #+begin_src elisp
 (defun immediate-which-key-for-narrow (fun &rest args)
@@ -103,8 +110,8 @@ After pressing =consult-narrow-key=, the which-key menu should appear immediatel
 
 ** Org Buffers
 
-If you use Org, you can simulate =org-switchb= defining a source
-containing only your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
+If you use Org, you can simulate =org-switchb= defining a source containing only
+your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
 #+begin_src elisp
 (autoload 'org-buffer-list "org")
@@ -115,7 +122,7 @@ containing only your Org buffers ([[https://github.com/minad/consult/issues/200]
     :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
 #+end_src
 
-** Don't preview X windows (EXWM)
+** Do not preview X windows (EXWM)
 
    This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
 
