@@ -9,9 +9,9 @@ the top of your source file. If you use a literate org file, adding
 this block to the very top of it should do the trick:
 
 #+begin_example
-  ,#+BEGIN_SRC emacs-lisp :comments no :tangle yes
+  ,#+begin_src emacs-lisp :comments no :tangle yes
     ;; -*- lexical-binding: t; -*-
-  ,#+END_SRC
+  ,#+end_src
 #+end_example
 
 Turning off comments assures that only the code is tangled.
