@@ -35,7 +35,7 @@ This can be achieved by binding `C-s` in the consult-line local keymap.
     (define-key map "\C-s" #'previous-history-element)
     map))
 
-(setf (alist-get #'consult-line consult-config) '(:keymap my-consult-line-map))
+(setf (alist-get #'consult-line consult-config) (list :keymap my-consult-line-map))
 #+end_src
 
 ** consult-outline support for eshell prompts
