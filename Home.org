@@ -3,25 +3,15 @@ section]]. On this wiki page auxiliary configuration and small utility commands
 are documented. Feel free to contribute your own useful configuration snippets,
 candidate multi sources or Consult-related commands!
 
-The snippets on this page *require lexical bindings* to work. For more info, see
-[[https://github.com/minad/consult/issues/204#issuecomment-774530268][this comment and the following discussion]] on issue #204.
-
-Lexical binding is usually specified as a [[https://www.gnu.org/software/emacs/manual/html_node/emacs/File-Variables.html#File-Variables][file-local variable]]. To activate
-lexical binding, add ~;; -*- lexical-binding: t -*-~ to the top of your source
-file. If you use a literate org file, adding this block to the very top of it
-should do the trick:
+The snippets on this page *REQUIRE* [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Lexical-Binding.html][lexical binding]].
+Lexical binding is usually specified as a [[https://www.gnu.org/software/emacs/manual/html_node/emacs/File-Variables.html#File-Variables][file-local variable]]. To activate lexical binding, add ~;; -*- lexical-binding: t -*-~ to the top of your source
+file. If you use a literate org file, adding this block to the very top of it should do the trick:
 
 #+begin_example
   ,#+begin_src emacs-lisp :comments no :tangle yes
     ;; -*- lexical-binding: t -*-
   ,#+end_src
 #+end_example
-
-Turning off comments assures that only the code is tangled. Otherwise the first
-line could contain information about what file the code was tangled from.
-
-To learn more about lexical bindings, visit [[https://www.gnu.org/software/emacs/manual/html_node/elisp/Lexical-Binding.html][the Lexical Binding chapter of the
-Emacs elisp manual]].
 
 * Configuration
 
