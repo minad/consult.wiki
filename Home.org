@@ -17,9 +17,9 @@ file. If you use a literate org file, adding this block to the very top of it sh
 
 ** Add command-local keybinding
 
-For example if `consult-line` is bound to `C-s`, you may
-want to load the latest search term when pressing `C-s C-s`.
-This can be achieved by binding `C-s` in the consult-line local keymap.
+For example if =consult-line= is bound to =C-s=, you may
+want to load the latest search term when pressing =C-s C-s=.
+This can be achieved by binding =C-s= in the consult-line local keymap.
 
 #+begin_src elisp
 (defvar my-consult-line-map
