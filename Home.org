@@ -112,7 +112,7 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
     :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
 #+end_src
 
-** Do not preview X windows (EXWM)
+** Do not preview EXWM windows or Tramp buffers
 
    This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
 
@@ -140,7 +140,6 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 	 (lambda (cand restore)
 	   (funcall orig-state (funcall filter cand restore) restore))))
 
-
      (setq consult--source-buffer
 	   (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
    #+END_SRC
@@ -148,6 +147,28 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
    This snippet defines a new ~:state~ function
    (~consult-buffer-state-no-x~) that we then use to replace the
    current ~:state~ function of ~consult--source-buffer~.
+
+   Similarly one can exclude Tramp buffers from preview. This helps if one
+   uses Tramp over an unstable connections where Tramp buffer switching can
+   be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
+
+   #+BEGIN_SRC emacs-lisp
+   (defun consult-buffer-state-no-tramp ()
+     "Buffer state function that doesn't preview Tramp buffers."
+     (let ((orig-state (consult--buffer-state))
+	     (filter (lambda (cand restore)
+		       (if (or restore
+			       (let ((buffer (get-buffer cand)))
+				 (and buffer
+				      (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
+			   cand
+			 nil))))
+	 (lambda (cand restore)
+	   (funcall orig-state (funcall filter cand restore) restore))))
+
+   (setq consult--source-buffer
+	   (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
+   #+END_SRC
 
 * Commands
 
