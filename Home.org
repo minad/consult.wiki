@@ -222,3 +222,7 @@ The symbol at point can be passed as initial argument to consult-line.
   (interactive)
   (consult-line (thing-at-point 'symbol)))
 #+end_src
+
+** Access directories of text notes files
+
+[[hrm-notes]] is a command to access text file notes from several directories easily.  It uses ~consult-multi~ and includes embark integration.
