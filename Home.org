@@ -15,6 +15,18 @@ file. If you use a literate org file, adding this block to the very top of it sh
 
 * Configuration
 
+** Configure S-up/S-down preview keys
+
+It is possible to configure multiple preview keys, for example S-up/S-down, such that
+one can scroll over the list of candidates while doing preview. For Selectrum
+the following configuration works:
+
+#+begin_src elisp
+(define-key selectrum-minibuffer-map [S-up] #'selectrum-previous-candidate)
+(define-key selectrum-minibuffer-map [S-down] #'selectrum-next-candidate)
+(setf (alist-get #'consult-recent-file consult-config) (list :preview-key '([S-up] [S-down])))
+#+end_src
+
 ** Add command-local keybinding
 
 For example if =consult-line= is bound to =C-s=, you may
