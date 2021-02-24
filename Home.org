@@ -15,13 +15,33 @@ file. If you use a literate org file, adding this block to the very top of it sh
 
 * Configuration
 
+** Toggle preview during active completion session
+
+It is possible to enable/disable preview during an active `completing-read` session, by writing a small command.
+See [[https://github.com/minad/consult/issues/233][#233]].
+
+#+begin_src emacs-lisp
+(defvar-local consult-toggle-preview-orig nil)
+
+(defun consult-toggle-preview ()
+  "Command to enable/disable preview."
+  (interactive)
+  (if consult-toggle-preview-orig
+      (setq consult--preview-function consult-toggle-preview-orig
+            consult-toggle-preview-orig nil)
+    (setq consult-toggle-preview-orig consult--preview-function
+          consult--preview-function #'ignore)))
+
+(define-key selectrum-minibuffer-map (kbd "M-P") #'consult-toggle-preview)
+#+end_src
+
 ** Configure S-up/S-down preview keys
 
 It is possible to configure multiple preview keys, for example S-up/S-down, such that
 one can scroll over the list of candidates while doing preview. For Selectrum
 the following configuration works:
 
-#+begin_src elisp
+#+begin_src emacs-lisp
 (define-key selectrum-minibuffer-map [S-up] #'selectrum-previous-candidate)
 (define-key selectrum-minibuffer-map [S-down] #'selectrum-next-candidate)
 (setf (alist-get #'consult-recent-file consult-config) (list :preview-key '([S-up] [S-down])))
