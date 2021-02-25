@@ -1,0 +1,53 @@
+Configuration which enables support for the Consult grouping feature in the default completion.
+
+#+begin_src emacs-lisp
+(setq completion-show-help nil)
+
+(defun x-group-completion--insert-strings (strings)
+  (setq strings
+        (mapcar (lambda (str)
+                  (if (consp str)
+                      (propertize (car str) 'mouse-face 'highlight 'x-group-annotation (cadr str))
+                    (propertize str 'mouse-face 'highlight)))
+                strings))
+  (setq strings
+        (funcall (or
+                  (completion-metadata-get (completion-metadata
+                                            (minibuffer-contents)
+                                            minibuffer-completion-table
+                                            minibuffer-completion-predicate)
+                                           'x-group-function)
+                  (lambda (x) (list (cons nil x))))
+                 strings))
+  (dolist (group strings)
+    (when-let (title (car group))
+      (insert
+       (propertize
+        (concat
+         title
+         #(" " 0 1 (display (space :align-to right))))
+        'face '(:underline t :weight bold))
+       "\n"))
+    (dolist (str (cdr group))
+      (insert str)
+      (when-let (ann (get-text-property 0 'x-group-annotation str))
+        (insert ann))
+      (insert "\n"))))
+
+(advice-add #'completion--insert-strings :override #'x-group-completion--insert-strings)
+
+(defun x-group-sorted-completions (&rest _)
+  (when-let (group (completion-metadata-get (completion-metadata
+                                             (minibuffer-contents)
+                                             minibuffer-completion-table
+                                             minibuffer-completion-predicate)
+                                            'x-group-function))
+    (let* ((last (last completion-all-sorted-completions))
+           (save (cdr last)))
+      (setcdr last nil)
+      (setq completion-all-sorted-completions
+            (mapcan #'cdr (funcall group completion-all-sorted-completions)))
+      (setcdr (last completion-all-sorted-completions) save))))
+
+(advice-add #'completion--cache-all-sorted-completions :after #'x-group-sorted-completions)
+#+end_src
