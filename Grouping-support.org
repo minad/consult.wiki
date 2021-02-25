@@ -1,3 +1,6 @@
+- Selectrum support: [[https://github.com/raxod502/selectrum/pull/463][Selectrum issue #463]]
+- Consult support: [[https://github.com/minad/consult/pull/234][Consult issue #234]]
+
 Configuration which enables support for the Consult grouping feature in the default completion.
 
 #+begin_src emacs-lisp
