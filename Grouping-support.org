@@ -3,7 +3,7 @@ Configuration which enables support for the Consult grouping feature in the defa
 #+begin_src emacs-lisp
 (setq completion-show-help nil)
 
-(defun x-group-completion--insert-strings (strings)
+(defun x-group-completion-insert-strings (strings)
   (setq strings
         (mapcar (lambda (str)
                   (if (consp str)
@@ -34,7 +34,7 @@ Configuration which enables support for the Consult grouping feature in the defa
         (insert ann))
       (insert "\n"))))
 
-(advice-add #'completion--insert-strings :override #'x-group-completion--insert-strings)
+(advice-add #'completion--insert-strings :override #'x-group-completion-insert-strings)
 
 (defun x-group-sorted-completions (&rest _)
   (when-let (group (completion-metadata-get (completion-metadata
