@@ -1,5 +1,5 @@
 - Selectrum support: [[https://github.com/raxod502/selectrum/pull/463][Selectrum issue #463]]
-- Icomplete-vertical support: [[https://github.com/oantolin/icomplete-vertical/pull/25][Icomplete-vertical issue #25]
+- Icomplete-vertical support: [[https://github.com/oantolin/icomplete-vertical/pull/25][Icomplete-vertical issue #25]]
 - Consult support: [[https://github.com/minad/consult/pull/234][Consult issue #234]]
 
 Configuration which enables support for the Consult grouping feature in the default completion.
