@@ -1,7 +1,11 @@
+* PRs/Issues
+
 - Consult support: [[https://github.com/minad/consult/pull/234][Consult PR #234]]
 - Selectrum support: [[https://github.com/raxod502/selectrum/pull/463][Selectrum PR #463]]
 - Icomplete-vertical support: [[https://github.com/oantolin/icomplete-vertical/pull/25][Icomplete-vertical PR #25]]
 - Embark support: [[https://github.com/oantolin/embark/issues/172][Embark issue #172]]
+
+* Default completion
 
 Configuration which enables support for the Consult grouping feature in the default completion.
 
