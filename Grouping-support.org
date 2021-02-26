@@ -6,6 +6,8 @@
 Configuration which enables support for the Consult grouping feature in the default completion.
 
 #+begin_src emacs-lisp
+;;; -*- lexical-binding: t -*-
+
 (setq completion-show-help nil)
 
 (defun x-group-completion-insert-strings (strings)
