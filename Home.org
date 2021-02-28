@@ -17,7 +17,7 @@ file. If you use a literate org file, adding this block to the very top of it sh
 
 ** Toggle preview during active completion session
 
-It is possible to enable/disable preview during an active `completing-read` session, by writing a small command.
+It is possible to enable/disable preview during an active =completing-read= session, by writing a small command.
 See [[https://github.com/minad/consult/issues/233][#233]].
 
 #+begin_src emacs-lisp
