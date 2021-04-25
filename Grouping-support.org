@@ -4,7 +4,7 @@
 - Selectrum support: [[https://github.com/raxod502/selectrum/pull/463][Selectrum PR #463]]
 - Icomplete-vertical support: [[https://github.com/oantolin/icomplete-vertical/pull/25][Icomplete-vertical PR #25]]
 - Embark support: [[https://github.com/oantolin/embark/issues/172][Embark issue #172]]
-- Emacs proper: https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg01182.html
+- Emacs proper: [[https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg01182.html]]
 
 * Default completion
 
