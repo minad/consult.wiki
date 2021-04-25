@@ -145,6 +145,36 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
     :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
 #+end_src
 
+** ERC Buffers
+
+If you use ERC, you can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
+
+#+begin_src elisp
+(autoload 'erc-buffer-list "erc")
+
+(defvar erc-buffer-source
+  `(:name     "ERC"
+    :hidden   t
+    :narrow   ?e
+    :category buffer
+    :state    ,#'consult--buffer-state
+    :items    ,(lambda () (mapcar #'buffer-name (erc-buffer-list)))))
+
+(add-to-list 'consult-buffer-sources 'erc-buffer-source 'append)
+#+end_src
+
+If like me you have a dedicated tab for ERC using the built-in tab-bar-mode (starting 27.1), you can use this function to have initial 
+narrowing under the "ERC" tab solely, so as to display the ERC related candidates ([[https://github.com/minad/consult/issues/290][#290]]).
+
+#+begin_src elisp
+(defun consult-initial-narrow ()
+  (when (and (eq this-command #'consult-buffer)
+             (string-equal "ERC" (alist-get 'name (alist-get 'current-tab (tab-bar-tabs)))))
+    (setq unread-command-events (append unread-command-events (list ?e 32))))))
+
+(add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
+#+end_src
+
 ** Do not preview EXWM windows or Tramp buffers
 
    This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
