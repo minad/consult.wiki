@@ -170,7 +170,7 @@ narrowing under the "ERC" tab solely, so as to display the ERC related candidate
 (defun consult-initial-narrow ()
   (when (and (eq this-command #'consult-buffer)
              (string-equal "ERC" (alist-get 'name (alist-get 'current-tab (tab-bar-tabs)))))
-    (setq unread-command-events (append unread-command-events (list ?e 32))))))
+    (setq unread-command-events (append unread-command-events (list ?e 32)))))
 
 (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+end_src
