@@ -141,7 +141,7 @@ Unfortunately $ does not work out of the box with ~consult-buffer~ and ~consult-
 (advice-add #'orderless-regexp :filter-args #'fix-dollar)
 #+end_src
 
-In case Orderless is used, the style dispatchers can be used for a more robust solution (RECOMMENDED!):
+In case Orderless is used, the style dispatchers can be used for a more robust solution (RECOMMENDED):
 
 #+begin_src emacs-lisp
 (use-package orderless
