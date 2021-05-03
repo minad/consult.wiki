@@ -141,7 +141,7 @@ Unfortunately $ does not work out of the box with ~consult-buffer~ and ~consult-
 (advice-add #'orderless-regexp :filter-args #'fix-dollar)
 #+end_src
 
-See https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/ for more information. Hopefully the problem can be fixed in the future by improving the ~completing-read~ API, see https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html.
+See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]] for more information. Hopefully the problem can be fixed in the future by improving the ~completing-read~ API, see [[https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html]].
 
 * Buffer Sources
 
