@@ -155,9 +155,9 @@ In case Orderless is used, the style dispatchers can be used for a more robust s
      ((string-suffix-p "=" pattern) `(orderless-literal . ,(substring pattern 0 -1)))
      ((string-suffix-p "~" pattern) `(orderless-flex . ,(substring pattern 0 -1)))))
   (setq completion-styles '(orderless)
-                completion-category-defaults nil
-                completion-category-overrides '((file (styles . (partial-completion))))
-                orderless-style-dispatchers '(dm/orderless-dispatch)))
+        completion-category-defaults nil
+        completion-category-overrides '((file (styles . (partial-completion))))
+        orderless-style-dispatchers '(dm/orderless-dispatch)))
 #+end_src
 
 See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]] for more information. Hopefully the problem can be fixed in the future by improving the ~completing-read~ API, see [[https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html]].
