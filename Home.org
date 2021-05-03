@@ -128,6 +128,21 @@ immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
 #+end_src
 
+** Ensure that the $ regexp works with ~consult-buffer~
+
+Unfortunately $ does not work out of the box with ~consult-buffer~ and ~consult-line~ since these commands add disambiguation prefixes to the candidate strings. The problem can be worked around with the following hack:
+
+#+begin_src emacs-lisp
+(defun fix-dollar (args)
+  (if (string-suffix-p "$" (car args))
+      (list (concat (substring (car args) 0 -1) "[\x100000-\x10FFFD]*$"))
+    args))
+(advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
+(advice-add #'orderless-regexp :filter-args #'fix-dollar)
+#+end_src
+
+See https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/ for more information. Hopefully the problem can be fixed in the future by improving the ~completing-read~ API, see https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html.
+
 * Buffer Sources
 
 ** Org Buffers
