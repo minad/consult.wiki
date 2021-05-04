@@ -128,7 +128,7 @@ immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
 #+end_src
 
-** Ensure that the $ regexp works with ~consult-buffer~
+** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
 
 Unfortunately $ does not work out of the box with ~consult-buffer~ and ~consult-line~ since these commands add disambiguation prefixes to the candidate strings. The problem can be worked around with the following hack, which works with Prescient and Orderless.
 
