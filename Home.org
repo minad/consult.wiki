@@ -62,6 +62,38 @@ This can be achieved by binding =C-s= in the consult-line local keymap.
 (setf (alist-get #'consult-line consult-config) (list :keymap my-consult-line-map))
 #+end_src
 
+** Add category-specific minibuffer keybindings
+
+As a less fine-grained alternative to the above method, the following
+function creates minibuffer keybindings that take effect only for
+specific categories of items.
+
+#+begin_src emacs-lisp
+(defun define-minibuffer-key (key &rest defs)
+  "Define KEY conditionally in the minibuffer.
+DEFS is a plist associating completion categories to commands."
+  (define-key minibuffer-local-map key
+    (list 'menu-item nil defs :filter
+          (lambda (d)
+            (plist-get d (completion-metadata-get
+                          (completion-metadata (minibuffer-contents)
+                                               minibuffer-completion-table
+                                               minibuffer-completion-predicate)
+                          'category))))))
+#+end_src
+
+For instance, the following binds =C-s= to =previous-history-element=
+not only in =consult-line=, but also in =consult-oultine=,
+=consult-mark=, etc; moreover, it binds =C-s= to =consult-find-for-minibuffer=
+(defined [[#using-find-in-the-minibuffer][below]] in this wiki) whenever the
+minibuffer is reading a file name.
+
+#+begin_src emacs-lisp
+(define-minibuffer-key "\C-s"
+  'consult-location #'previous-history-element
+  'file #'consult-find-for-minibuffer)
+#+end_src
+
 ** ~consult-outline~ support for eshell prompts
 
  In order to support quick jumping to prompts in eshell via =consult-outline= we
@@ -348,3 +380,30 @@ When the number of characters in a buffer exceeds this threshold,
 ** Access directories of text notes files
 
 [[hrm-notes]] is a command to access text file notes from several directories easily.  It uses ~consult-multi~ and includes embark integration.
+
+** Using =find= in the minibuffer
+
+The following command, meant to be called in the minibuffer when it is
+reading a file name, switches from the usual hierarchical browsing of
+the file system to a =consult-find= session.
+
+#+begin_src emacs-lisp
+(defun consult-find-for-minibuffer ()
+  "Search file with find, enter the result in the minibuffer."
+  (interactive)
+  (let* ((enable-recursive-minibuffers t)
+         (default-directory (file-name-directory (minibuffer-contents)))
+         (file (consult--find
+                (replace-regexp-in-string
+                 "\\s-*[:([].*"
+                 (format " (via find in %s): " default-directory)
+                 (minibuffer-prompt))
+                consult-find-command
+               (file-name-nondirectory (minibuffer-contents)))))
+    (delete-minibuffer-contents)
+    (insert (expand-file-name file default-directory))
+    (exit-minibuffer)))
+#+end_src
+
+It is convenient to add a [[#add-category-specific-minibuffer-keybindings][category-specific keybinding]]
+to this command.
