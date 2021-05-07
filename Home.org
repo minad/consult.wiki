@@ -203,9 +203,10 @@ In case Orderless is used, the style dispatchers can be used for a more robust s
   :demand t
   :config
   ;; Recognizes the following patterns:
-  ;; * flex~
-  ;; * literal=
-  ;; * !without-literal
+  ;; * ~flex flex~
+  ;; * =literal literal=
+  ;; * `initialism initialism`
+  ;; * !without-literal without-literal!
   ;; * .el (file extension)
   ;; * end$ (regexp matching at end)
   (defun dm/orderless-dispatch (pattern _index _total)
