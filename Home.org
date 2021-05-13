@@ -286,9 +286,9 @@ narrowing under the "ERC" tab solely, so as to display the ERC related candidate
 #+end_src
 
 ** Circe Buffers
-Because of the way that `circe` separates chat and sever buffers, the `:items` function is a bit more involved:
+Because of the way that ~circe~ separates chat and sever buffers, the ~:items~ function is a bit more involved:
 
-```elisp
+#+begin_src elisp
 (require 'cl-lib)
 (autoload 'circe-server-buffers "circe")
 (autoload 'circe-server-chat-buffers "circe")
@@ -311,7 +311,7 @@ Because of the way that `circe` separates chat and sever buffers, the `:items` f
     :items    ,(lambda () (mapcar #'buffer-name (circe-all-buffers)))))
 
 (add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
-```
+#+end_src
 
 ** Do not preview EXWM windows or Tramp buffers
 
