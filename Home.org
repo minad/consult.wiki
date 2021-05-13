@@ -286,7 +286,7 @@ narrowing under the "ERC" tab solely, so as to display the ERC related candidate
 #+end_src
 
 ** Circe Buffers
-Because of the way that separates chat and sever buffers, the `:items` function is a bit more involved:
+Because of the way that `circe` separates chat and sever buffers, the `:items` function is a bit more involved:
 
 ```elisp
 (require 'cl-lib)
