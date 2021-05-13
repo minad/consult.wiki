@@ -284,6 +284,34 @@ narrowing under the "ERC" tab solely, so as to display the ERC related candidate
 (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+end_src
 
+** Circe Buffers
+Because of the way that separates chat and sever buffers, the `:items` function is a bit more involved:
+
+```elisp
+(require 'cl-lib)
+(autoload 'circe-server-buffers "circe")
+(autoload 'circe-server-chat-buffers "circe")
+
+(defun circe-all-buffers ()
+  (cl-loop with servers = (circe-server-buffers)
+           for server in servers
+           collect server
+           nconc
+           (with-current-buffer server
+             (cl-loop for buf in (circe-server-chat-buffers)
+                      collect buf))))
+
+(defvar circe-buffer-source
+  `(:name     "circe"
+    :hidden   t
+    :narrow   ?c
+    :category buffer
+    :state    ,#'consult--buffer-state
+    :items    ,(lambda () (mapcar #'buffer-name (circe-all-buffers)))))
+
+(add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
+```
+
 ** Do not preview EXWM windows or Tramp buffers
 
    This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
