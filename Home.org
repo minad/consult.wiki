@@ -27,6 +27,7 @@ file. If you use a literate org file, adding this block to the very top of it sh
 - [[#buffer-sources][Buffer Sources]]
   - [[#org-buffers][Org Buffers]]
   - [[#erc-buffers][ERC Buffers]]
+  - [[#circe-buffers][Circe Buffers]]
   - [[#do-not-preview-exwm-windows-or-tramp-buffers][Do not preview EXWM windows or Tramp buffers]]
 - [[#commands][Commands]]
   - [[#find-files-using-fd][Find files using fd]]
