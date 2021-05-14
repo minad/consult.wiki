@@ -257,7 +257,7 @@ your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
 ** ERC Buffers
 
-If you use ERC, you can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
+ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
 
 #+begin_src elisp
 (autoload 'erc-buffer-list "erc")
@@ -286,7 +286,8 @@ narrowing under the "ERC" tab solely, so as to display the ERC related candidate
 #+end_src
 
 ** Circe Buffers
-Because of the way that ~circe~ separates chat and server buffers, the ~:items~ function is a bit more involved:
+
+Circe is an alternative IRC client. Similar to ERC, Consult buffer sources can be defined. Because of the way that ~circe~ separates chat and server buffers, the ~:items~ function is a bit more involved:
 
 #+begin_src elisp
 (require 'cl-lib)
