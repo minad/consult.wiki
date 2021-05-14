@@ -23,7 +23,7 @@ file. If you use a literate org file, adding this block to the very top of it sh
   - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
   - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
   - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
-  - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)]]
+  - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with consult-buffer)]]
 - [[#buffer-sources][Buffer Sources]]
   - [[#org-buffers][Org Buffers]]
   - [[#erc-buffers][ERC Buffers]]
