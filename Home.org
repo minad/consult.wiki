@@ -654,3 +654,69 @@ variable ~consult-buffer-sources~.
            consult--source-project-buffer
            consult--source-project-file))
 #+end_src
+
+** Org clock
+
+The following is a simple command to select and clock into an agenda
+entry.
+
+#+begin_src emacs-lisp
+(defun consult-clock-in ()
+  "Clock into an Org agenda heading."
+  (interactive)
+  (save-window-excursion
+    (consult-org-agenda)
+    (org-clock-in)))
+
+(setf (alist-get #'consult-clock-in consult-config)
+      `(:prompt "Clock in: "
+        :preview-key ,(kbd "M-.")))
+#+end_src
+
+Below is a fancier version with the following perks, which you may
+pick and choose:
+
+- Instead of offering agenda entries, offer headings from all files that
+  have a recent clock entry.
+- Sort recent clock entries separately under a =*Recent*= group.
+- With a prefix argument, resolve dangling clocks and ask for a time
+  to clock into the selected task.
+
+#+begin_src emacs-lisp
+(setq org-clock-persist t)
+(with-eval-after-load 'org
+  (org-clock-persistence-insinuate))
+
+(defun consult-clock-in (&optional match scope resolve)
+  "Clock into an Org heading."
+  (interactive (list nil nil current-prefix-arg))
+  (require 'org-clock)
+  (org-clock-load)
+  (save-window-excursion
+    (consult-org-heading
+     match
+     (or scope
+         (thread-last org-clock-history
+           (mapcar 'marker-buffer)
+           (mapcar 'buffer-file-name)
+           (delete-dups)
+           (delq nil))
+         (user-error "No recent clocked tasks")))
+    (org-clock-in nil (when resolve
+                        (org-resolve-clocks)
+                        (org-read-date t t)))))
+
+(setf (alist-get 'consult-clock-in consult-config)
+      `(:prompt "Clock in: "
+        :preview-key ,(kbd "M-.")
+        :title
+        ,(lambda (cand transform)
+           (if transform
+               (substring cand (next-single-property-change 0 'consult-org--buffer cand))
+             (let ((m (car (get-text-property 0 'consult-org--heading cand))))
+               (if (member m org-clock-history)
+                   "*Recent*"
+                 (buffer-name (marker-buffer m))))))))
+#+end_src
+  
+Note that these commands can also be used as an Embark action.
