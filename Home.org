@@ -39,6 +39,18 @@ file. If you use a literate org file, adding this block to the very top of it sh
 
 * Configuration
 
+* Manual preview for non-Consult commands using Embark
+
+#+begin_src emacs-lisp
+(define-key minibuffer-local-map (kbd "M-.") #'my-embark-preview)
+(defun my-embark-preview ()
+  (interactive)
+  (unless (bound-and-true-p consult--preview-function) ;; Disable preview for Consult commands
+    (save-selected-window
+      (let ((embark-quit-after-action))
+        (embark-default-action)))))
+#+end_src
+
 ** Toggle preview during active completion session
 
 It is possible to enable/disable preview during an active =completing-read= session, by writing a small command.
