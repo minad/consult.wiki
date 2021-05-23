@@ -81,7 +81,7 @@ the following configuration works:
 #+begin_src emacs-lisp
 (define-key selectrum-minibuffer-map [S-up] #'selectrum-previous-candidate)
 (define-key selectrum-minibuffer-map [S-down] #'selectrum-next-candidate)
-(setf (alist-get #'consult-recent-file consult-config) (list :preview-key '([S-up] [S-down])))
+(consult-customize consult-recent-file :preview-key '([S-up] [S-down]))
 #+end_src
 
 ** Add command-local keybinding
@@ -96,7 +96,7 @@ This can be achieved by binding =C-s= in the consult-line local keymap.
     (define-key map "\C-s" #'previous-history-element)
     map))
 
-(setf (alist-get #'consult-line consult-config) (list :keymap my-consult-line-map))
+(consult-customize consult-line :keymap my-consult-line-map)
 #+end_src
 
 ** Add category-specific minibuffer keybindings
@@ -286,7 +286,7 @@ ERC is an IRC client. You can define a source containing only ERC buffers ([[htt
 (add-to-list 'consult-buffer-sources 'erc-buffer-source 'append)
 #+end_src
 
-If like me you have a dedicated tab for ERC using the built-in tab-bar-mode (starting 27.1), you can use this function to have initial 
+If like me you have a dedicated tab for ERC using the built-in tab-bar-mode (starting 27.1), you can use this function to have initial
 narrowing under the "ERC" tab solely, so as to display the ERC related candidates ([[https://github.com/minad/consult/issues/290][#290]]).
 
 #+begin_src elisp
@@ -681,9 +681,9 @@ entry.
     (consult-org-agenda)
     (org-clock-in)))
 
-(setf (alist-get #'consult-clock-in consult-config)
-      `(:prompt "Clock in: "
-        :preview-key ,(kbd "M-.")))
+(consult-customize consult-clock-in
+  :prompt "Clock in: "
+  :preview-key (kbd "M-."))
 #+end_src
 
 Below is a fancier version with the following perks, which you may
@@ -719,17 +719,17 @@ pick and choose:
                         (org-resolve-clocks)
                         (org-read-date t t)))))
 
-(setf (alist-get 'consult-clock-in consult-config)
-      `(:prompt "Clock in: "
-        :preview-key ,(kbd "M-.")
-        :title
-        ,(lambda (cand transform)
+(consult-customize consult-clock-in
+      :prompt "Clock in: "
+      :preview-key ,(kbd "M-.")
+      :title
+      (lambda (cand transform)
            (if transform
                (substring cand (next-single-property-change 0 'consult-org--buffer cand))
              (let ((m (car (get-text-property 0 'consult-org--heading cand))))
                (if (member m org-clock-history)
                    "*Recent*"
-                 (buffer-name (marker-buffer m))))))))
+                 (buffer-name (marker-buffer m)))))))
 #+end_src
-  
+
 Note that these commands can also be used as an Embark action.
