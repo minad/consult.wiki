@@ -36,6 +36,7 @@ file. If you use a literate org file, adding this block to the very top of it sh
   - [[#access-directories-of-text-notes-files][Access directories of text notes files]]
   - [[#using-find-in-the-minibuffer][Using =find= in the minibuffer]]
   - [[#including-file-recently-used-by-other-programs][Including file recently used by other programs]]
+  - [[#org-clock][Org clock]]
 
 * Configuration
 
