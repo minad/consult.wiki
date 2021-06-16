@@ -452,7 +452,7 @@ When the number of characters in a buffer exceeds this threshold,
 
 ** Access directories of text notes files
 
-[[hrm-notes]] is a command to access text file notes from several directories easily.  It uses ~consult-multi~ and includes embark integration.
+[[hrm-notes]] is a command to access text file notes from several directories easily.  It uses ~consult-multi~ and includes embark integration.  It's a simple deft-like command.
 
 ** Using =find= in the minibuffer
 
