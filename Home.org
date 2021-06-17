@@ -23,6 +23,7 @@ file. If you use a literate org file, adding this block to the very top of it sh
   - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
   - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
   - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
+  - [[#cycle-through-narrow-keys][Cycle through narrowing keys]]
   - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with consult-buffer)]]
 - [[#buffer-sources][Buffer Sources]]
   - [[#org-buffers][Org Buffers]]
@@ -195,6 +196,40 @@ immediately ([[https://github.com/minad/consult/issues/191][#191]]).
       (when timer
         (cancel-timer timer)))))
 (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
+#+end_src
+
+** Cycle through narrowing keys
+
+You may want to cycle through all the narrowing keys with convenient left
+and right key bindings. See issue [[https://github.com/minad/consult/issues/337][#337]] for more context.
+
+#+begin_src emacs-lisp
+(define-key consult-narrow-map [C-left] #'consult-narrow-cycle-backward)
+(define-key consult-narrow-map [C-right] #'consult-narrow-cycle-forward)
+
+(defun consult-narrow-cycle-backward ()
+  "Cycle backward through the narrowing keys."
+  (interactive)
+  (when consult--narrow-keys
+    (consult-narrow
+     (if consult--narrow
+         (let ((idx (seq-position consult--narrow-keys
+                                  (assq consult--narrow consult--narrow-keys))))
+           (unless (eq idx 0)
+             (car (nth (1- idx) consult--narrow-keys))))
+       (caar (last consult--narrow-keys))))))
+
+(defun consult-narrow-cycle-forward ()
+  "Cycle forward through the narrowing keys."
+  (interactive)
+  (when consult--narrow-keys
+    (consult-narrow
+     (if consult--narrow
+         (let ((idx (seq-position consult--narrow-keys
+                                  (assq consult--narrow consult--narrow-keys))))
+           (unless (eq idx (1- (length consult--narrow-keys)))
+             (car (nth (1+ idx) consult--narrow-keys))))
+       (caar consult--narrow-keys)))))
 #+end_src
 
 ** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
