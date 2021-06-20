@@ -757,7 +757,7 @@ pick and choose:
 (consult-customize consult-clock-in
       :prompt "Clock in: "
       :preview-key ,(kbd "M-.")
-      :title
+      :group
       (lambda (cand transform)
            (if transform
                (substring cand (next-single-property-change 0 'consult-org--buffer cand))
