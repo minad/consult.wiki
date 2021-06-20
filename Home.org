@@ -41,18 +41,17 @@ org file, adding this block to the very top of it should do the trick:
     - [[#org-clock][Org clock]]
 
 * Configuration
+** Manual preview for non-Consult commands using Embark
 
-* Manual preview for non-Consult commands using Embark
-
-  #+begin_src emacs-lisp
-    (define-key minibuffer-local-map (kbd "M-.") #'my-embark-preview)
-    (defun my-embark-preview ()
-      (interactive)
-      (unless (bound-and-true-p consult--preview-function) ;; Disable preview for Consult commands
-        (save-selected-window
-          (let ((embark-quit-after-action))
-            (embark-default-action)))))
-  #+end_src
+   #+begin_src emacs-lisp
+     (define-key minibuffer-local-map (kbd "M-.") #'my-embark-preview)
+     (defun my-embark-preview ()
+       (interactive)
+       (unless (bound-and-true-p consult--preview-function) ;; Disable preview for Consult commands
+         (save-selected-window
+           (let ((embark-quit-after-action))
+             (embark-default-action)))))
+   #+end_src
 
 ** Toggle preview during active completion session
 
@@ -296,7 +295,6 @@ org file, adding this block to the very top of it should do the trick:
    [[https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html]].
 
 * Buffer Sources
-
 ** Org Buffers
 
    If you use Org, you can simulate =org-switchb= defining a source containing only
@@ -433,7 +431,6 @@ org file, adding this block to the very top of it should do the trick:
    #+END_SRC
 
 * Commands
-
 ** Find files using fd
 
    #+begin_src elisp
