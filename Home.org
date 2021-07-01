@@ -30,6 +30,7 @@ org file, adding this block to the very top of it should do the trick:
     - [[#org-buffers][Org Buffers]]
     - [[#erc-buffers][ERC Buffers]]
     - [[#circe-buffers][Circe Buffers]]
+    - [[#exwm-buffers][EXWM Buffers]]
     - [[#do-not-preview-exwm-windows-or-tramp-buffers][Do not preview EXWM windows or Tramp buffers]]
   - [[#commands][Commands]]
     - [[#find-files-using-fd][Find files using fd]]
@@ -371,6 +372,29 @@ org file, adding this block to the very top of it should do the trick:
 
      (add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
    #+end_src
+
+** EXWM Buffers
+
+   To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
+
+   #+begin_src emacs-lisp
+     (defun exwm-all-buffers ()
+       (seq-filter
+        (lambda (buffer)
+          (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))
+        (buffer-list)))
+
+     (defvar exwm-buffer-source
+     `(:name "EXWM"
+             :hidden t
+             :narrow ?x
+             :category buffer
+             :state ,#'consult--buffer-state
+             :items ,(lambda () (mapcar #'buffer-name (exwm-all-buffers)))))
+
+     (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
+   #+end_src
+
 
 ** Do not preview EXWM windows or Tramp buffers
 
