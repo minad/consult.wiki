@@ -285,7 +285,12 @@ org file, adding this block to the very top of it should do the trick:
           ((string-suffix-p "~" pattern) `(orderless-flex . ,(substring pattern 0 -1)))))
        (setq completion-styles '(orderless)
              completion-category-defaults nil
-             completion-category-overrides '((file (styles . (partial-completion))))
+             ;;; Enable partial-completion for files.
+             ;;; Either give orderless precedence or partial-completion.
+             ;;; Note that completion-category-overrides is not really an override,
+             ;;; but rather prepended to the default completion-styles.
+             ;; completion-category-overrides '((file (styles . (orderless partial-completion)))) ;; orderless is tried first
+             completion-category-overrides '((file (styles . (partial-completion)))) ;; partial-completion is tried first
              orderless-style-dispatchers '(dm/orderless-dispatch)))
    #+end_src
 
