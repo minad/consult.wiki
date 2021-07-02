@@ -285,7 +285,7 @@ org file, adding this block to the very top of it should do the trick:
           ((string-suffix-p "~" pattern) `(orderless-flex . ,(substring pattern 0 -1)))))
        (setq completion-styles '(orderless)
              completion-category-defaults nil
-             completion-category-overrides '((file (styles . (partial-completion))))
+             completion-category-overrides '((file (styles . (orderless partial-completion))))
              orderless-style-dispatchers '(dm/orderless-dispatch)))
    #+end_src
 
