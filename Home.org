@@ -382,6 +382,35 @@ org file, adding this block to the very top of it should do the trick:
      (add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
    #+end_src
 
+** Eww Bookmarks
+
+   Eww does not make use of the standard Emacs bookmark infrastructure.
+   Hopefully standard Emacs bookmark support will be added to Eww at some point.
+   For now Eww bookmarks can be integrated with Consult as follows. See
+   discussion in [[https://github.com/minad/consult/issues/347][#347]].
+
+   #+begin_src emacs-lisp
+     (require 'eww)
+
+     (defvar consult--source-eww
+       (list
+        :name     "Eww"
+        :narrow   ?e
+        :action   (lambda (bm)
+                    (eww-browse-url (get-text-property 0 'url bm)))
+        :items    (lambda ()
+                    (eww-read-bookmarks)
+                    (mapcar (lambda (bm)
+                              (propertize
+                               (format "%s (%s)"
+                                       (plist-get bm :url)
+                                       (plist-get bm :title))
+                               'url (plist-get bm :url)))
+                            eww-bookmarks))))
+
+     (add-to-list 'consult-buffer-sources 'consult--source-eww 'append)
+   #+end_src
+
 ** EXWM Buffers
 
    To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
