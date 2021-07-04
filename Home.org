@@ -71,7 +71,7 @@ org file, adding this block to the very top of it should do the trick:
          (setq consult-toggle-preview-orig consult--preview-function
                consult--preview-function #'ignore)))
 
-     ;; Bind to `vertico-map' or `selectrum-map'
+     ;; Bind to `vertico-map' or `selectrum-minibuffer-map'
      (define-key vertico-map (kbd "M-P") #'consult-toggle-preview)
    #+end_src
 
