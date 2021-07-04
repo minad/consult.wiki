@@ -20,7 +20,7 @@ org file, adding this block to the very top of it should do the trick:
     - [[#configure-s-ups-down-preview-keys][Configure S-up/S-down preview keys]]
     - [[#add-command-local-keybinding][Add command-local keybinding]]
     - [[#add-category-specific-minibuffer-keybindings][Add category-specific minibuffer keybindings]]
-    - [[#consult-outline-support-for-eshell-prompts][~consult-outline~ support for eshell prompts]]
+    - [[#consult-outline-support-for-eshell-prompts][consult-outline support for eshell prompts]]
     - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
     - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
     - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
@@ -35,7 +35,7 @@ org file, adding this block to the very top of it should do the trick:
   - [[#commands][Commands]]
     - [[#find-files-using-fd][Find files using fd]]
     - [[#start-consult-line-search-with-symbol-at-point][Start ~consult-line~ search with symbol at point]]
-    - [[#counsel-grep-or-swiper-equivalent][~counsel-grep-or-swiper~ equivalent]]
+    - [[#counsel-grep-or-swiper-equivalent][counsel-grep-or-swiper equivalent]]
     - [[#access-directories-of-text-notes-files][Access directories of text notes files]]
     - [[#using-find-in-the-minibuffer][Using =find= in the minibuffer]]
     - [[#including-file-recently-used-by-other-programs][Including file recently used by other programs]]
@@ -71,20 +71,24 @@ org file, adding this block to the very top of it should do the trick:
          (setq consult-toggle-preview-orig consult--preview-function
                consult--preview-function #'ignore)))
 
-     (define-key selectrum-minibuffer-map (kbd "M-P") #'consult-toggle-preview)
+     ;; Bind to `vertico-map' or `selectrum-map'
+     (define-key vertico-map (kbd "M-P") #'consult-toggle-preview)
    #+end_src
 
 ** Configure S-up/S-down preview keys
 
    It is possible to configure multiple preview keys, for example S-up/S-down,
    such that one can scroll over the list of candidates while doing preview. For
-   Selectrum the following configuration works:
+   Vertico the following configuration can be used.
 
    #+begin_src emacs-lisp
-     (define-key selectrum-minibuffer-map [S-up] #'selectrum-previous-candidate)
-     (define-key selectrum-minibuffer-map [S-down] #'selectrum-next-candidate)
+     (define-key vertico-map [S-up] #'vertico-previous)
+     (define-key vertico-map [S-down] #'vertico-next)
      (consult-customize consult-recent-file :preview-key '([S-up] [S-down]))
    #+end_src
+
+   For Selectrum use the =selectrum-minibuffer-map= and
+   =selectrum-next/previous-candidate= instead.
 
 ** Add command-local keybinding
 
@@ -238,19 +242,19 @@ org file, adding this block to the very top of it should do the trick:
    Unfortunately $ does not work out of the box with ~consult-buffer~ and
    ~consult-line~ since these commands add disambiguation suffixes to the
    candidate strings. The problem can be worked around with the following hack,
-   which works with Prescient and Orderless.
+   which works with Orderless and Prescient.
 
    #+begin_src emacs-lisp
      (defun fix-dollar (args)
        (if (string-suffix-p "$" (car args))
            (list (concat (substring (car args) 0 -1) "[\x100000-\x10FFFD]*$"))
          args))
-     (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
      (advice-add #'orderless-regexp :filter-args #'fix-dollar)
+     (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
    #+end_src
 
-   In case Orderless is used, the style dispatchers can be used for a more
-   robust solution (RECOMMENDED):
+   In case Orderless is used, I recommend to use the Orderless style dispatchers
+   for a more robust solution.
 
    #+begin_src emacs-lisp
      (use-package orderless
