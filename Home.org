@@ -411,6 +411,50 @@ org file, adding this block to the very top of it should do the trick:
      (add-to-list 'consult-buffer-sources 'consult--source-eww 'append)
    #+end_src
 
+   Independent of Consult, it is possible to add standard Emacs bookmark support
+   to Eww by providing a =bookmark-make-record-function=. See also the [[https://lists.gnu.org/archive/html/emacs-devel/2020-10/msg01651.html][discussion
+   on the emacs-devel]] mailing list.
+
+   #+begin_src  emacs-lisp
+     (require 'bookmark)
+     (require 'eww)
+
+     (defun bookmark-eww--make ()
+       "Make eww bookmark record."
+       `((filename . ,(plist-get eww-data :url))
+         (title . ,(plist-get eww-data :title))
+         (time . ,(current-time-string))
+         (handler . ,#'bookmark-eww-handler)
+         (defaults . (,(concat
+                        ;; url without the https and path
+                        (replace-regexp-in-string
+                         "/.*" ""
+                         (replace-regexp-in-string
+                          "\\`https?://" ""
+                          (plist-get eww-data :url)))
+                        " - "
+                        ;; page title
+                        (replace-regexp-in-string
+                         "\\` +\\| +\\'" ""
+                         (replace-regexp-in-string
+                          "[\n\t\r ]+" " "
+                          (plist-get eww-data :title))))))))
+
+     (defun bookmark-eww-handler (bm)
+       "Handler for eww bookmarks."
+       (eww-browse-url (alist-get 'filename bm)))
+
+     (defun bookmark-eww--setup ()
+       "Setup eww bookmark integration."
+       (setq-local bookmark-make-record-function #'bookmark-eww--make))
+
+     (add-hook 'eww-mode-hook #'bookmark-eww--setup)
+     (define-key eww-mode-map "b" #'bookmark-set)
+     (define-key eww-mode-map "B" #'bookmark-jump)
+     (define-key eww-mode-map (kbd "M-n") nil)
+     (define-key eww-mode-map (kbd "M-p") nil)
+   #+end_src
+
 ** EXWM Buffers
 
    To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
