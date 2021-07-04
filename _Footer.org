@@ -1,1 +1,1 @@
-See also the [[https://github.com/oantolin/embark/wiki][Embark Wiki]] and the [[https://github.com/raxod502/selectrum/wiki][Selectrum Wiki]]!
+See also the [[https://github.com/oantolin/embark/wiki][Embark Wiki]], the [[https://github.com/raxod502/selectrum/wiki][Selectrum Wiki]] and the [[https://github.com/minad/vertico/wiki][Vertico Wiki]]!
