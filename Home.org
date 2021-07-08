@@ -205,8 +205,11 @@ org file, adding this block to the very top of it should do the trick:
 
 ** Cycle through narrowing keys
 
-   You may want to cycle through all the narrowing keys with convenient left
-   and right key bindings. See issue [[https://github.com/minad/consult/issues/337][#337]] for more context.
+   You may want to cycle through all the narrowing keys with convenient left and
+   right key bindings. See issue [[https://github.com/minad/consult/issues/337][#337]] for more context. Note that Vertico
+   provides the commands =vertico-next-group= and =vertico-previous-group= which
+   allows to cycle through the groups. The Vertico group cycling is an
+   alternative to the commands described here.
 
    #+begin_src emacs-lisp
      (define-key consult-narrow-map [C-left] #'consult-narrow-cycle-backward)
