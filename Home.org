@@ -270,7 +270,7 @@ org file, adding this block to the very top of it should do the trick:
        ;; * !without-literal without-literal!
        ;; * .ext (file extension)
        ;; * regexp$ (regexp matching at end)
-       (defun dm/orderless-dispatch (pattern _index _total)
+       (defun my-orderless-dispatch (pattern _index _total)
          (cond
           ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
           ((string-suffix-p "$" pattern) `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x100000-\x10FFFD]*$")))
@@ -298,7 +298,7 @@ org file, adding this block to the very top of it should do the trick:
              ;;; but rather prepended to the default completion-styles.
              ;; completion-category-overrides '((file (styles orderless partial-completion))) ;; orderless is tried first
              completion-category-overrides '((file (styles partial-completion))) ;; partial-completion is tried first
-             orderless-style-dispatchers '(dm/orderless-dispatch)))
+             orderless-style-dispatchers '(my-orderless-dispatch)))
    #+end_src
 
    See
@@ -566,13 +566,13 @@ org file, adding this block to the very top of it should do the trick:
    compilation, ~consult-line~ is near instant in my largest org file already.
 
    #+begin_src elisp
-     (defcustom noct-consult-ripgrep-or-line-limit 300000
-       "Buffer size threshold for `noct-consult-ripgrep-or-line'.
+     (defcustom my-consult-ripgrep-or-line-limit 300000
+       "Buffer size threshold for `my-consult-ripgrep-or-line'.
      When the number of characters in a buffer exceeds this threshold,
      `consult-ripgrep' will be used instead of `consult-line'."
        :type 'integer)
 
-     (defun noct-consult-ripgrep-or-line ()
+     (defun my-consult-ripgrep-or-line ()
        "Call `consult-line' for small buffers or `consult-ripgrep' for large files."
        (interactive)
        (if (or (not buffer-file-name)
@@ -581,7 +581,7 @@ org file, adding this block to the very top of it should do the trick:
                  (file-remote-p buffer-file-name))
                (jka-compr-get-compression-info buffer-file-name)
                (<= (buffer-size)
-                   (/ noct-consult-ripgrep-or-line-limit
+                   (/ my-consult-ripgrep-or-line-limit
                       (if (eq major-mode 'org-mode) 4 1))))
            (consult-line)
          (when (file-writable-p buffer-file-name)
