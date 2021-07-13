@@ -320,7 +320,7 @@ org file, adding this block to the very top of it should do the trick:
                    :narrow   ?o
                    :category buffer
                    :state    ,#'consult--buffer-state
-                   :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list))))))
+                   :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list)))))
    #+end_src
 
 ** ERC Buffers
