@@ -794,7 +794,7 @@ org file, adding this block to the very top of it should do the trick:
                    :action   ,#'consult--file-action
                    :items
                    ,(lambda ()
-                      (let ((ht (consult--cached-buffer-file-hash)))
+                      (let ((ht (consult--buffer-file-hash)))
                         (mapcar #'abbreviate-file-name
                                 (seq-remove (lambda (x) (gethash x ht))
                                             (consult--recent-system-files))))))
@@ -809,7 +809,7 @@ org file, adding this block to the very top of it should do the trick:
                    :action   ,#'consult--file-action
                    :items
                    ,(lambda ()
-                      (let ((ht (consult--cached-buffer-file-hash)))
+                      (let ((ht (consult--buffer-file-hash)))
                         (mapcar #'abbreviate-file-name
                                 (seq-remove (lambda (x) (gethash x ht))
                                             (consult--recent-files-mixed-candidates))))))
