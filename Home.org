@@ -15,31 +15,36 @@ org file, adding this block to the very top of it should do the trick:
 #+end_example
 
 * Table of Contents :TOC:
-  - [[#configuration][Configuration]]
-    - [[#toggle-preview-during-active-completion-session][Toggle preview during active completion session]]
-    - [[#configure-s-ups-down-preview-keys][Configure S-up/S-down preview keys]]
-    - [[#add-command-local-keybinding][Add command-local keybinding]]
-    - [[#add-category-specific-minibuffer-keybindings][Add category-specific minibuffer keybindings]]
-    - [[#consult-outline-support-for-eshell-prompts][consult-outline support for eshell prompts]]
-    - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
-    - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
-    - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
-    - [[#cycle-through-narrowing-keys][Cycle through narrowing keys]]
-    - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with consult-buffer)]]
-  - [[#buffer-sources][Buffer Sources]]
-    - [[#org-buffers][Org Buffers]]
-    - [[#erc-buffers][ERC Buffers]]
-    - [[#circe-buffers][Circe Buffers]]
-    - [[#exwm-buffers][EXWM Buffers]]
-    - [[#do-not-preview-exwm-windows-or-tramp-buffers][Do not preview EXWM windows or Tramp buffers]]
-  - [[#commands][Commands]]
-    - [[#find-files-using-fd][Find files using fd]]
-    - [[#start-consult-line-search-with-symbol-at-point][Start ~consult-line~ search with symbol at point]]
-    - [[#counsel-grep-or-swiper-equivalent][counsel-grep-or-swiper equivalent]]
-    - [[#access-directories-of-text-notes-files][Access directories of text notes files]]
-    - [[#using-find-in-the-minibuffer][Using =find= in the minibuffer]]
-    - [[#including-file-recently-used-by-other-programs][Including file recently used by other programs]]
-    - [[#org-clock][Org clock]]
+- [[#configuration][Configuration]]
+  - [[#manual-preview-for-non-consult-commands-using-embark][Manual preview for non-Consult commands using Embark]]
+  - [[#toggle-preview-during-active-completion-session][Toggle preview during active completion session]]
+  - [[#configure-s-ups-down-preview-keys][Configure S-up/S-down preview keys]]
+  - [[#add-command-local-keybinding][Add command-local keybinding]]
+  - [[#add-category-specific-minibuffer-keybindings][Add category-specific minibuffer keybindings]]
+  - [[#consult-outline-support-for-eshell-prompts][~consult-outline~ support for eshell prompts]]
+  - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
+  - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
+  - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
+  - [[#cycle-through-narrowing-keys][Cycle through narrowing keys]]
+  - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)]]
+  - [[#convenient-keys-for-consult-completing-read-multiple][Convenient keys for ~consult-completing-read-multiple~]]
+- [[#buffer-sources][Buffer Sources]]
+  - [[#org-buffers][Org Buffers]]
+  - [[#erc-buffers][ERC Buffers]]
+  - [[#circe-buffers][Circe Buffers]]
+  - [[#eww-bookmarks][Eww Bookmarks]]
+  - [[#exwm-buffers][EXWM Buffers]]
+  - [[#do-not-preview-exwm-windows-or-tramp-buffers][Do not preview EXWM windows or Tramp buffers]]
+  - [[#bufler][Bufler]]
+- [[#commands][Commands]]
+  - [[#find-files-using-fd][Find files using fd]]
+  - [[#start-consult-line-search-with-symbol-at-point][Start ~consult-line~ search with symbol at point]]
+  - [[#counsel-grep-or-swiper-equivalent][~counsel-grep-or-swiper~ equivalent]]
+  - [[#access-directories-of-text-notes-files][Access directories of text notes files]]
+  - [[#using-find-in-the-minibuffer][Using =find= in the minibuffer]]
+  - [[#including-file-recently-used-by-other-programs][Including file recently used by other programs]]
+  - [[#org-clock][Org clock]]
+  - [[#consult-company][Consult Company]]
 
 * Configuration
 ** Manual preview for non-Consult commands using Embark
@@ -553,6 +558,32 @@ org file, adding this block to the very top of it should do the trick:
            (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
    #+END_SRC
 
+** Bufler
+   Add a consult-buffer source to group buffers from the current [[https://github.com/alphapapa/bufler.el][bufler]] workspace.
+
+   #+begin_src emacs-lisp
+     (defvar consult--bufler-workspace+
+       `(:name "Workspace"
+         :narrow ?w
+         :category buffer
+         :face consult-buffer
+         :history  buffer-name-history
+         :state    ,#'consult--buffer-state
+         :enabled  ,(lambda () (frame-parameter nil 'bufler-workspace-path))
+         :items
+         ,(lambda ()
+            (let ((bufler-vc-state nil))
+              (mapcar #'buffer-name
+                      (mapcar #'cdr
+                              (bufler-buffer-alist-at
+                               (frame-parameter nil 'bufler-workspace-path)
+                               :filter-fns bufler-filter-buffer-fns))))))
+       "Bufler workspace buffers source for `consult-buffer'.")
+
+     (with-eval-after-load 'consult
+       (push #'consult--bufler-workspace+ consult-buffer-sources))
+   #+end_src
+
 * Commands
 ** Find files using fd
 
@@ -905,3 +936,93 @@ org file, adding this block to the very top of it should do the trick:
    #+end_src
 
    Note that these commands can also be used as an Embark action.
+
+** Consult Company
+   Use consult to complete a candidate displayed in the company dialog. The built-in
+   completion in region function only supports the CAPF (completion at point functions)
+   which are also shown by company but through ~company-backends~ users can configure
+   several other sources for completion that will be shown by company.
+
+   The following command presents *all* of these to you through consult, with support
+   for narrowing based on the company backend. It was mostly adapted from the existing
+   consult-company command.
+
+   #+begin_src emacs-lisp
+     (require 'company)
+
+     (defvar consult-company--narrow
+       `((color ?# "Color")
+         ((file folder) ?f . "Files")
+         (text ?w . "Word")
+         (snippet ?s . "Snippet")
+         (t ?c . "Completion"))
+       "Takes the same keys as `company-text-icons-mapping'.")
+
+     (defun consult-company--candidates ()
+       (cl-loop for cand in company-candidates
+                ;; We need to keep the original candidate separate from the one passed
+                ;; to completing-read to prevent the useful text-properties from being
+                ;; stripped.
+                with ix = 0 do (setq ix (1+ ix))
+                with cand-str = nil
+                do (setq cand-str (consult--tofu-append (substring-no-properties cand) ix))
+                ;; Assign the backend for candidate, defaults to capf for unknown backends.
+                with backend = nil
+                do (setq backend
+                         (or (get-text-property 0 'company-backend cand)
+                             (if (consp company-backend)
+                                 (car (cl-remove-if #'symbolp company-backend))
+                               company-backend)))
+                ;; Apply completions-common face to non-capf candidates.
+                when (and (not (eq backend 'company-capf))
+                          (string-prefix-p company-prefix cand))
+                  ;; Copy candidate and prefix with completions-common-part
+                  do (add-face-text-property 0 (length company-prefix)
+                                               'completions-common-part nil cand-str)
+                ;; Assign the consult--type property for title and narrowing.
+                do (when-let ((narrow (or (when-let ((company-backend backend)
+                                                     (kind (company-call-backend 'kind cand)))
+                                            (cl-assoc kind consult-company--narrow
+                                                      :test (lambda (it x)
+                                                              (or (eq x it)
+                                                                  (and (listp x)
+                                                                       (member it x))))))
+                                        (assoc t consult-company--narrow))))
+                   (add-text-properties 0 1 (list 'consult--type (cadr narrow)) cand-str))
+                collect (cons cand-str cand)))
+
+     (defun consult-company ()
+       (interactive)
+       (unless (bound-and-true-p company-mode)
+         (user-error "`company-completion-in-point' only works in `company-mode'."))
+       (unless company-candidates
+         (company-complete))
+       (let ((cands (consult--with-increased-gc
+                     (consult-company--candidates)))
+             (narrow-assoc (mapcar #'cdr consult-company--narrow)))
+         (unless cands
+           (user-error "No completion candidates available."))
+         (company-finish
+          (consult--read
+           cands
+           :prompt "Candidate: "
+           :lookup #'consult--lookup-cdr
+           :sort nil
+           :group (consult--type-group narrow-assoc)
+           :narrow
+           ;; (consult--type-narrow narrow-assoc)
+           (let* ((narrow (consult--type-narrow narrow-assoc))
+                  (pred (plist-pop! narrow :predicate)))
+             `(:predicate
+               ,(lambda (cand)
+                  (funcall pred (car cand)))
+               ,@narrow))))))
+   #+end_src
+
+   I'd recommend remapping ~completion-at-point~ to ~consult-company~ in company-mode buffers.
+
+   #+begin_src emacs-lisp
+     (general-define-key
+      :keymaps 'company-mode-map
+      [remap completion-at-point] #'consult-company)
+   #+end_src
