@@ -590,7 +590,7 @@ org file, adding this block to the very top of it should do the trick:
    #+begin_src elisp
      (defun find-fd (&optional dir initial)
        (interactive "P")
-       (let ((consult-find-command "fd --color=never --full-path ARG OPTS"))
+       (let ((consult-find-command '("fd --color=never --full-path" (consult-regexp arg) opts)))
          (consult-find dir initial)))
    #+end_src
 
@@ -632,22 +632,22 @@ org file, adding this block to the very top of it should do the trick:
          (when (file-writable-p buffer-file-name)
            (save-buffer))
          (let ((consult-ripgrep-command
-                (concat "rg "
-                        "--null "
-                        "--line-buffered "
-                        "--color=ansi "
-                        "--max-columns=250 "
-                        "--no-heading "
-                        "--line-number "
-                        ;; adding these to default
-                        "--smart-case "
-                        "--hidden "
-                        "--max-columns-preview "
-                        ;; add back filename to get parsing to work
-                        "--with-filename "
-                        ;; defaults
-                        "-e ARG OPTS "
-                        (shell-quote-argument buffer-file-name))))
+                (list "rg"
+                      "--null"
+                      "--line-buffered"
+                      "--color=ansi"
+                      "--max-columns=250"
+                      "--no-heading"
+                      "--line-number"
+                      ;; adding these to default
+                      "--smart-case"
+                      "--hidden"
+                      "--max-columns-preview"
+                      ;; add back filename to get parsing to work
+                      "--with-filename"
+                      ;; defaults
+                      "-e" 'arg 'opts
+                      (shell-quote-argument buffer-file-name))))
            (consult-ripgrep))))
    #+end_src
 
