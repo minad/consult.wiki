@@ -14,38 +14,6 @@ org file, adding this block to the very top of it should do the trick:
   ,#+end_src
 #+end_example
 
-* Table of Contents :TOC:
-- [[#configuration][Configuration]]
-  - [[#manual-preview-for-non-consult-commands-using-embark][Manual preview for non-Consult commands using Embark]]
-  - [[#toggle-preview-during-active-completion-session][Toggle preview during active completion session]]
-  - [[#configure-s-ups-down-preview-keys][Configure S-up/S-down preview keys]]
-  - [[#add-command-local-keybinding][Add command-local keybinding]]
-  - [[#add-category-specific-minibuffer-keybindings][Add category-specific minibuffer keybindings]]
-  - [[#consult-outline-support-for-eshell-prompts][~consult-outline~ support for eshell prompts]]
-  - [[#hide-all-sources-except-normal-buffers-in-consult-buffer-by-default][Hide all sources, except normal buffers in ~consult-buffer~ by default]]
-  - [[#start-command-with-initial-narrowing][Start command with initial narrowing]]
-  - [[#narrowing-which-key-help-without-delay][Narrowing which-key help without delay]]
-  - [[#cycle-through-narrowing-keys][Cycle through narrowing keys]]
-  - [[#orderless-style-dispatchers-ensure-that-the--regexp-works-with-consult-buffer][Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)]]
-  - [[#convenient-keys-for-consult-completing-read-multiple][Convenient keys for ~consult-completing-read-multiple~]]
-- [[#buffer-sources][Buffer Sources]]
-  - [[#org-buffers][Org Buffers]]
-  - [[#erc-buffers][ERC Buffers]]
-  - [[#circe-buffers][Circe Buffers]]
-  - [[#eww-bookmarks][Eww Bookmarks]]
-  - [[#exwm-buffers][EXWM Buffers]]
-  - [[#do-not-preview-exwm-windows-or-tramp-buffers][Do not preview EXWM windows or Tramp buffers]]
-  - [[#bufler][Bufler]]
-- [[#commands][Commands]]
-  - [[#find-files-using-fd][Find files using fd]]
-  - [[#start-consult-line-search-with-symbol-at-point][Start ~consult-line~ search with symbol at point]]
-  - [[#counsel-grep-or-swiper-equivalent][~counsel-grep-or-swiper~ equivalent]]
-  - [[#access-directories-of-text-notes-files][Access directories of text notes files]]
-  - [[#using-find-in-the-minibuffer][Using =find= in the minibuffer]]
-  - [[#including-file-recently-used-by-other-programs][Including file recently used by other programs]]
-  - [[#org-clock][Org clock]]
-  - [[#consult-company][Consult Company]]
-
 * Configuration
 ** Manual preview for non-Consult commands using Embark
 
@@ -328,6 +296,24 @@ org file, adding this block to the very top of it should do the trick:
        (interactive)
        (run-at-time 0 nil #'vertico-exit)
        (funcall #'vertico-exit))
+   #+end_src
+
+** Use ~Orderless~ as pattern compiler for ~consult-grep/ripgrep/find~
+
+   ~consult-ripgrep~ and the other commands use Emacs regular expressions by
+   default, which are translated to the PCRE/ERE regular expression syntax. It
+   is possible to plug-in Orderless as pattern compiler. See issue [[https://github.com/minad/consult/issues/380][#380]] and [[https://github.com/minad/consult/issues/381][#381]]
+   for more information.
+
+   #+begin_src emacs-lisp
+     (advice-add #'consult--compile-regexp :before-until #'consult-orderless-regexp)
+     (defun consult-orderless-regexp (input type)
+       ;; Bail out if only weak basic regular expressions are supported.
+       (unless (eq type 'basic)
+         ;; Ensure that we have only benign matching styles!
+         (let ((orderless-matching-styles '(orderless-literal orderless-regexp)))
+           (mapcar (lambda (x) (consult--convert-regexp x type))
+                   (orderless-pattern-compiler input)))))
    #+end_src
 
 * Buffer Sources
