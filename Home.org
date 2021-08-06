@@ -271,6 +271,7 @@ org file, adding this block to the very top of it should do the trick:
        ;; Recognizes the following patterns:
        ;; * ~flex flex~
        ;; * =literal literal=
+       ;; * %char-fold char-fold%
        ;; * `initialism initialism`
        ;; * !without-literal without-literal!
        ;; * .ext (file extension)
@@ -283,6 +284,9 @@ org file, adding this block to the very top of it should do the trick:
           ((string-match-p "\\`\\.." pattern) `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x100000-\x10FFFD]*$")))
           ;; Ignore single !
           ((string= "!" pattern) `(orderless-literal . ""))
+          ;; Character folding
+          ((string-prefix-p "%" pattern) `(char-fold-to-regexp . ,(substring pattern 1)))
+          ((string-suffix-p "%" pattern) `(char-fold-to-regexp . ,(substring pattern 0 -1)))
           ;; Without literal
           ((string-prefix-p "!" pattern) `(orderless-without-literal . ,(substring pattern 1)))
           ((string-suffix-p "!" pattern) `(orderless-without-literal . ,(substring pattern 0 -1)))
