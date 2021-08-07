@@ -581,7 +581,7 @@ Fd is not supported by Consult out of the box for the following reasons:
 2. fd is available under different names dependending on the OS
 3. fd does not support matching against multiple patterns
 
-Overall fd is a weaker tool than the find of GNU findutils. The only benefits are coloring (from which we don't benefit as an Emacs frontend) and parallelisation. Parallel search is of course a strong advantage, so if fd gets support for multiple patterns consult-fd should be added to the consult package.
+Overall fd is designed as a weaker tool than the find of GNU findutils. See [[https://github.com/sharkdp/fd/issues/315#issuecomment-841869872][this comment]] by the author of fd. The benefits are coloring (from which we don't benefit as an Emacs frontend) and parallelisation. Parallel search is of course a strong advantage, so if fd gets support for multiple patterns consult-fd should be added to the consult package.
 
 See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://github.com/minad/consult/issues/156][#156]] for previous discussions.
 
