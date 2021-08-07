@@ -306,14 +306,12 @@ org file, adding this block to the very top of it should do the trick:
    for more information.
 
    #+begin_src emacs-lisp
-     (advice-add #'consult--compile-regexp :before-until #'consult-orderless-regexp)
-     (defun consult-orderless-regexp (input type)
-       ;; Bail out if only weak basic regular expressions are supported.
-       (unless (eq type 'basic)
-         ;; Ensure that we have only benign matching styles!
-         (let ((orderless-matching-styles '(orderless-literal orderless-regexp)))
-           (mapcar (lambda (x) (consult--convert-regexp x type))
-                   (orderless-pattern-compiler input)))))
+(defun consult--orderless-regexp-compiler (input type &rest _config)
+  (setq input (orderless-pattern-compiler input))
+  (cons
+   (mapcar (lambda (r) (consult--convert-regexp r type)) input)
+   (lambda (str) (orderless--highlight input str))))
+(setq consult--regexp-compiler #'consult--orderless-regexp-compiler)
    #+end_src
 
 * Buffer Sources
