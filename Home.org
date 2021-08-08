@@ -324,7 +324,7 @@ org file, adding this block to the very top of it should do the trick:
      (advice-add #'consult-ripgrep :around #'consult--with-orderless)
    #+end_src
 
-** Make ~consult-imenu~ ignore fixed group titles when searching with orderless
+** Make ~consult-imenu~ ignore group titles when searching with orderless
 
 ~consult-imenu~ moves the top most menu name to the group title via the ~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This grouping makes only sense for certain major modes, e.g., elisp where the topomost menu name corresponds to the imenu item category, e.g., function, variable etc.
 In contrast, for ~org-mode~ using the top menu names as group titles does not make sense.
