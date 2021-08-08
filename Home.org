@@ -605,7 +605,7 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
             "fd")))
   (pcase-let* ((`(,arg . ,opts) (consult--command-split input))
                (`(,re . ,hl) (funcall consult--regexp-compiler
-                                      arg 'extended :command 'consult-fd)))
+                                      arg 'extended)))
     (when re
       (list :command (append
                       (list consult--fd-command
