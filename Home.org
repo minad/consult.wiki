@@ -331,7 +331,7 @@ In contrast, for ~org-mode~ using the top menu names as group titles does not ma
 
 Since the top most menu name is only moved visually to the group title, the title is still part of the candidate and remains searchable. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
 
-If you don't want the group titles to be searchable, it is possible to advise orderless, such that it ignores the top most menu names when searching candidates, when ~consult-imenu-config~ is configured appropriately.
+If you don't want the group titles to be searchable, it is possible to advise orderless, such that it ignores the top most menu names/group titles when searching candidates.
 
    #+begin_src emacs-lisp
 (defun my/consult-imenu-around-advice (ci-orig &rest r)
