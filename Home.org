@@ -326,9 +326,12 @@ org file, adding this block to the very top of it should do the trick:
 
 ** Make ~consult-imenu~ ignore fixed group titles when searching with orderless
 
-~consult-imenu~ is unlike other multi-source consult commands (e.g. ~consult-buffer~) because it must contend with unknown group categories.  For example, ~org-mode~ uses top level group titles as imenu "categories". To accommodate this, ~consult-imenu~ /prepends/ the category name to candidates, which makes these category titles /part of the searchable text/, despite the fact that UI's like ~vertico~ strip them off again. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
+~consult-imenu~ moves the top most menu name to the group title via the ~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This grouping makes only sense for certain major modes, e.g., elisp where the topomost menu name corresponds to the imenu item category, e.g., function, variable etc.
+In contrast, for ~org-mode~ using the top menu names as group titles does not make sense.
 
-However, some modes have predictable group categories, such as the default configured for emacs-lisp.  The following patches orderless to ignore the category names when searching candidates for such pre-configured cases:
+Since the top most menu name is only moved visually to the group title, the title is still part of the candidate and remains searchable. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
+
+If you don't want the group titles to be searchable, it is possible to advise orderless, such that it ignores the top most menu names when searching candidates, when ~consult-imenu-config~ is configured appropriately.
 
    #+begin_src emacs-lisp
 (defun my/consult-imenu-around-advice (ci-orig &rest r)
