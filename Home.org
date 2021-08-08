@@ -324,6 +324,51 @@ org file, adding this block to the very top of it should do the trick:
      (advice-add #'consult-ripgrep :around #'consult--with-orderless)
    #+end_src
 
+** Make ~consult-imenu~ ignore fixed group titles when searching with orderless
+
+~consult-imenu~ is unlike other multi-source consult commands (e.g. ~consult-buffer~) because it must contend with unknown group categories.  For example, ~org-mode~ uses top level group titles as "categories". So ~consult-imenu~ /prepends/ the category name to candidates, which makes titles part of the searchable text. So searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/. 
+
+However, some modes have predictable group categories, such as the default configured for emacs-lisp.  The following patches orderless to ignore the category names when searching candidates for such pre-configured cases:
+
+   #+begin_src emacs-lisp
+(defun my/consult-imenu-around-advice (ci-orig &rest r)
+  "Patch orderless to inhibit matching group categories in consult-imenu."
+  (if-let* ((config (cdr (seq-find (lambda (x) (derived-mode-p (car x)))
+				   consult-imenu-config)))
+	    (types (plist-get config :types))
+	    (types-regex (rx-to-string
+			  `(and line-start (or ,@(mapcar #'cadr types)) ? ))))
+      (cl-letf* ((of-orig (symbol-function 'orderless-filter))
+		 ((symbol-function 'orderless-filter) ;patch pattern compiler within filter
+		  (lambda (&rest r)
+		    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
+			       ((symbol-function 'orderless-pattern-compiler)
+				(lambda (&rest r)
+				  (mapcar (lambda (x) ;replace beginning-of-string
+					    (if (string-match (regexp-quote "\\`" ) x)
+						(concat types-regex
+							(replace-match "\\b" nil t x))
+					      (concat types-regex ".*?" x)))
+					  (apply opc-orig r)))))
+		      (apply of-orig r))))
+		 (oh-orig (symbol-function 'orderless--highlight))
+		 ((symbol-function 'orderless--highlight)
+		  (lambda (regexps string)
+		    (if-let* ((pref
+			       (next-single-property-change 0 'consult--type string)))
+			(cl-letf* ((sm-orig (symbol-function 'string-match))
+				   ((symbol-function 'string-match)
+				    (lambda (re str)
+				      (funcall sm-orig re str (1+ pref)))))
+			  (funcall oh-orig regexps string))
+		      (funcall oh-orig regexps string)))))
+	(apply ci-orig r))
+    (apply ci-orig r)))
+
+(advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
+   #+end_src
+
+
 * Buffer Sources
 ** Org Buffers
 
@@ -581,6 +626,7 @@ org file, adding this block to the very top of it should do the trick:
      (with-eval-after-load 'consult
        (push #'consult--bufler-workspace+ consult-buffer-sources))
    #+end_src
+
 
 * Commands
 ** Find files using fd
