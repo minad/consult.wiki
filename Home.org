@@ -275,6 +275,7 @@ org file, adding this block to the very top of it should do the trick:
              ;;; but rather prepended to the default completion-styles.
              ;; completion-category-overrides '((file (styles orderless partial-completion))) ;; orderless is tried first
              completion-category-overrides '((file (styles partial-completion))) ;; partial-completion is tried first
+             orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
              orderless-style-dispatchers '(my-orderless-dispatch)))
    #+end_src
 
