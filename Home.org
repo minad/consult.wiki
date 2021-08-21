@@ -328,11 +328,11 @@ org file, adding this block to the very top of it should do the trick:
 ** Make ~consult-imenu~ ignore group titles when searching with orderless
 
 ~consult-imenu~ moves the top-most imenu names to the group title via the ~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This grouping only makes sense for certain major modes, e.g., elisp where the topmost menu name corresponds to fixed imenu item categories, e.g., "Functions", "Variables", etc.
-In contrast, for ~org-mode~ using the top menu names as group titles does not make sense.   
+In contrast, for ~org-mode~ using the top menu names as group titles does not make sense, since they depend on the buffer content.   
 
 The top most menu name is only moved visually to the group title, but the title is still included with the candidate text, and remains searchable. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
 
-If you don't want the group titles for modes configured in ~consult-imenu-config~ to be searchable, it is possible to advise orderless, such that it ignores the top most menu names/group titles when searching candidates.
+If you don't want the group titles for modes configured in ~consult-imenu-config~ to be searchable, it is possible to advise orderless, such that it ignores the top most menu names/group titles when searching candidates.  The following implements this, while also allowing embark collect to visit a single imenu entry from the collect buffer.
 
    #+begin_src emacs-lisp
 (defun my/consult-imenu-around-advice (ci-orig &rest r)
@@ -348,15 +348,18 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
 		    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
 			       ((symbol-function 'orderless-pattern-compiler)
 				(lambda (&rest r)
-				  (mapcar (lambda (x) ;replace beginning-of-string
-					    (if (string-match (regexp-quote "\\`" ) x)
-						(concat types-regex
-							(replace-match "\\b" nil t x))
-					      (concat types-regex ".*?" x)))
-					  (apply opc-orig r)))))
+				  (if (and (eq (length r) 1) ;single match string starts 
+					   (string-match-p types-regex (car r)))
+				      (apply opc-orig r)
+				    (mapcar (lambda (x) ;replace beginning-of-string
+					      (if (string-match (regexp-quote "\\`" ) x)
+						  (concat types-regex
+							  (replace-match "\\b" nil t x))
+						(concat types-regex ".*?" x)))
+					    (apply opc-orig r))))))
 		      (apply of-orig r))))
 		 (oh-orig (symbol-function 'orderless--highlight))
-		 ((symbol-function 'orderless--highlight)
+		 ((symbol-function 'orderless--highlight) ; patch highlighter to skip type
 		  (lambda (regexps string)
 		    (if-let* ((pref
 			       (next-single-property-change 0 'consult--type string)))
