@@ -1017,6 +1017,43 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
    Note that these commands can also be used as an Embark action.
 
+** Org capture
+
+Normally, an Org capture target specifies a fixed file or heading
+within a file as its target.  The following example shows how to
+define a capture target that first queries an agenda entry using
+=consult-org-headline=, and then places the capture directly beneath
+it.
+
+#+begin_src elisp
+  (defun consult-org-capture-target (scope)
+    "Choose a capture target interactively.
+  This function returns a value suitable for use as the `target'
+  entry of `org-capture-templates'.  SCOPE is as in `org-map-entries'."
+    (list 'function
+          (lambda ()
+            (let ((consult--read-config `((,this-command
+                                           :prompt "Capture target: "
+                                           :preview-key ,(kbd "M-.")))))
+              (set-buffer (save-window-excursion
+                            (consult-org-heading nil scope)
+                            (current-buffer)))))))
+
+  (add-to-list 'org-capture-templates
+               `(("c" "Consult..." entry ,(consult-org-capture-target 'agenda)
+                  "* TODO %?\n  %i" :prepend t)))
+#+end_src
+
+You may also wish to have a direct keybinding to this capture type,
+instead of going though the =M-x org-capture= menu.  In this case,
+use the following:
+
+#+begin_src elisp
+  (defun consult-org-capture ()
+    (interactive)
+    (org-capture nil "c"))
+#+end_src
+
 ** Consult Company
    Use consult to complete a candidate displayed in the company dialog. The built-in
    completion in region function only supports the CAPF (completion at point functions)
