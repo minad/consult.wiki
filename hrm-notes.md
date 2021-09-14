@@ -61,10 +61,12 @@ and DIR is the directory to find notes. "
 (defun hrm-notes ()
   "Find a file in a notes directory."
   (interactive)
-  (consult--multi (mapcar '(lambda (s) (apply 'hrm-notes-make-source s))
-			  hrm-notes-sources-data)
-		  :prompt "Notes File: "
-		  :history 'hrm-notes-history))
+  (let ((completion-ignore-case t))
+    (consult--multi (mapcar #'(lambda (s) (apply #'hrm-notes-make-source s))
+                            hrm-notes-sources-data)
+                    :prompt "Notes File: "
+                    :group nil
+                    :history 'hrm-notes-history)))
 
 ;;;; embark support
 
