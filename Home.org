@@ -1053,14 +1053,3 @@ use the following:
     (interactive)
     (org-capture nil "c"))
 #+end_src
-
-** Consult Company
-   Implemented at [mohkale/consult-company](https://github.com/mohkale/consult-company).
-
-   I'd recommend remapping ~completion-at-point~ to ~consult-company~ in company-mode buffers.
-
-   #+begin_src emacs-lisp
-     (general-define-key
-      :keymaps 'company-mode-map
-      [remap completion-at-point] #'consult-company)
-   #+end_src
