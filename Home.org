@@ -1004,7 +1004,7 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
      (consult-customize consult-clock-in
                         :prompt "Clock in: "
-                        :preview-key ,(kbd "M-.")
+                        :preview-key (kbd "M-.")
                         :group
                         (lambda (cand transform)
                           (if transform
