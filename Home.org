@@ -376,7 +376,7 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
    #+end_src
 
 
-* Buffer Sources
+* Consult Buffer Sources
 ** Org Buffers
 
    If you use Org, you can simulate =org-switchb= defining a source containing only
