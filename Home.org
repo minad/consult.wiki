@@ -244,12 +244,22 @@ org file, adding this block to the very top of it should do the trick:
        ;; * !without-literal without-literal!
        ;; * .ext (file extension)
        ;; * regexp$ (regexp matching at end)
-       (defun my-orderless-dispatch (pattern _index _total)
+       (defun +orderless-dispatch (pattern index _total)
          (cond
+          ;; Treat first component as prefix. This is useful for Corfu completion-in-region.
+          ((and completion-in-region-mode (= index 0))
+           `(orderless-regexp . ,(concat "^" (regexp-quote pattern))))
           ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
-          ((string-suffix-p "$" pattern) `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x100000-\x10FFFD]*$")))
+          ((string-suffix-p "$" pattern)
+           `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x100000-\x10FFFD]*$")))
           ;; File extensions
-          ((string-match-p "\\`\\.." pattern) `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x100000-\x10FFFD]*$")))
+          ((and
+            ;; Completing filename or eshell
+            (or minibuffer-completing-file-name
+                (derived-mode-p 'eshell-mode))
+            ;; File extension
+            (string-match-p "\\`\\.." pattern))
+           `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x100000-\x10FFFD]*$")))
           ;; Ignore single !
           ((string= "!" pattern) `(orderless-literal . ""))
           ;; Character folding
@@ -267,6 +277,11 @@ org file, adding this block to the very top of it should do the trick:
           ;; Flex matching
           ((string-prefix-p "~" pattern) `(orderless-flex . ,(substring pattern 1)))
           ((string-suffix-p "~" pattern) `(orderless-flex . ,(substring pattern 0 -1)))))
+
+       ;; Define orderless style with initialism by default
+       (orderless-define-completion-style +orderless-with-initialism
+         (orderless-matching-styles '(orderless-initialism orderless-literal orderless-regexp)))
+
        (setq completion-styles '(orderless)
              completion-category-defaults nil
              ;;; Enable partial-completion for files.
@@ -274,9 +289,13 @@ org file, adding this block to the very top of it should do the trick:
              ;;; Note that completion-category-overrides is not really an override,
              ;;; but rather prepended to the default completion-styles.
              ;; completion-category-overrides '((file (styles orderless partial-completion))) ;; orderless is tried first
-             completion-category-overrides '((file (styles partial-completion))) ;; partial-completion is tried first
+             completion-category-overrides '((file (styles partial-completion)) ;; partial-completion is tried first
+                                             ;; enable initialism by default for symbols
+                                             (command (styles +orderless-with-initialism))
+                                             (variable (styles +orderless-with-initialism))
+                                             (symbol (styles +orderless-with-initialism)))
              orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
-             orderless-style-dispatchers '(my-orderless-dispatch)))
+             orderless-style-dispatchers '(+orderless-dispatch)))
    #+end_src
 
    See
@@ -328,7 +347,7 @@ org file, adding this block to the very top of it should do the trick:
 ** Make ~consult-imenu~ ignore group titles when searching with orderless
 
 ~consult-imenu~ moves the top-most imenu names to the group title via the ~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This grouping only makes sense for certain major modes, e.g., elisp where the topmost menu name corresponds to fixed imenu item categories, e.g., "Functions", "Variables", etc.
-In contrast, for ~org-mode~ using the top menu names as group titles does not make sense, since they depend on the buffer content.   
+In contrast, for ~org-mode~ using the top menu names as group titles does not make sense, since they depend on the buffer content.
 
 The top most menu name is only moved visually to the group title, but the title is still included with the candidate text, and remains searchable. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
 
@@ -348,7 +367,7 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
 		    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
 			       ((symbol-function 'orderless-pattern-compiler)
 				(lambda (&rest r)
-				  (if (and (eq (length r) 1) ;single match string starts 
+				  (if (and (eq (length r) 1) ;single match string starts
 					   (string-match-p types-regex (car r)))
 				      (apply opc-orig r)
 				    (mapcar (lambda (x) ;replace beginning-of-string
