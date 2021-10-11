@@ -236,6 +236,12 @@ org file, adding this block to the very top of it should do the trick:
      (use-package orderless
        :demand t
        :config
+       (defvar +orderless-dispatch-alist
+         '((?% . char-fold-to-regexp)
+           (?! . orderless-without-literal)
+           (?`. orderless-initialism)
+           (?= . orderless-literal)
+           (?~ . orderless-flex)))
        ;; Recognizes the following patterns:
        ;; * ~flex flex~
        ;; * =literal literal=
@@ -259,21 +265,11 @@ org file, adding this block to the very top of it should do the trick:
            `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x100000-\x10FFFD]*$")))
           ;; Ignore single !
           ((string= "!" pattern) `(orderless-literal . ""))
-          ;; Character folding
-          ((string-prefix-p "%" pattern) `(char-fold-to-regexp . ,(substring pattern 1)))
-          ((string-suffix-p "%" pattern) `(char-fold-to-regexp . ,(substring pattern 0 -1)))
-          ;; Without literal
-          ((string-prefix-p "!" pattern) `(orderless-without-literal . ,(substring pattern 1)))
-          ((string-suffix-p "!" pattern) `(orderless-without-literal . ,(substring pattern 0 -1)))
-          ;; Initialism matching
-          ((string-prefix-p "`" pattern) `(orderless-initialism . ,(substring pattern 1)))
-          ((string-suffix-p "`" pattern) `(orderless-initialism . ,(substring pattern 0 -1)))
-          ;; Literal matching
-          ((string-prefix-p "=" pattern) `(orderless-literal . ,(substring pattern 1)))
-          ((string-suffix-p "=" pattern) `(orderless-literal . ,(substring pattern 0 -1)))
-          ;; Flex matching
-          ((string-prefix-p "~" pattern) `(orderless-flex . ,(substring pattern 1)))
-          ((string-suffix-p "~" pattern) `(orderless-flex . ,(substring pattern 0 -1)))))
+          ;; Prefix and suffix
+          ((if-let (x (assq (aref pattern 0) +orderless-dispatch-alist))
+               (cons (cdr x) (substring pattern 1))
+             (when-let (x (assq (aref pattern (1- (length pattern))) +orderless-dispatch-alist))
+               (cons (cdr x) (substring pattern 0 -1)))))))
 
        ;; Define orderless style with initialism by default
        (orderless-define-completion-style +orderless-with-initialism
