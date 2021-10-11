@@ -246,9 +246,6 @@ org file, adding this block to the very top of it should do the trick:
        ;; * regexp$ (regexp matching at end)
        (defun +orderless-dispatch (pattern index _total)
          (cond
-          ;; Treat first component as prefix. This is useful for Corfu completion-in-region.
-          ((and completion-in-region-mode (= index 0))
-           `(orderless-regexp . ,(concat "^" (regexp-quote pattern))))
           ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
           ((string-suffix-p "$" pattern)
            `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x100000-\x10FFFD]*$")))
