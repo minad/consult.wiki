@@ -669,6 +669,24 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
        (consult--multi '(consult--source-dogears)))
   #+end_src
 
+** Perspective
+
+   Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-el]]. This would hide the default ~consult--source-buffer~, and show the list of perspective buffers on the top
+
+   #+begin_src emacs-lisp     (consult-customize consult--source-buffer :hidden t :default nil)
+     (consult-customize consult--source-buffer :hidden t :default nil)
+
+     (defvar consult--source-perspective
+       (list :name     "Perspective"
+             :narrow   ?s
+             :category 'buffer
+             :state    #'consult--buffer-state
+             :default  t
+             :items    #'persp-get-buffer-names))
+   
+     (push consult--source-perspective consult-buffer-sources)
+   #+end_src
+
 * Commands
 ** Find files using fd
 
