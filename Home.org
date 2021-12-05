@@ -242,6 +242,7 @@ org file, adding this block to the very top of it should do the trick:
            (?`. orderless-initialism)
            (?= . orderless-literal)
            (?~ . orderless-flex)))
+
        ;; Recognizes the following patterns:
        ;; * ~flex flex~
        ;; * =literal literal=
