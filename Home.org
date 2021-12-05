@@ -229,8 +229,9 @@ org file, adding this block to the very top of it should do the trick:
      (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
    #+end_src
 
-   In case Orderless is used, I recommend to use the Orderless style dispatchers
-   for a more robust solution.
+   *I recommend to use the Orderless style dispatchers for a more robust solution. See the next section for a sophisticated Orderless configuration.*
+
+** @minad's orderless configuration
 
    #+begin_src emacs-lisp
      (use-package orderless
