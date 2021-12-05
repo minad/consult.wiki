@@ -217,8 +217,10 @@ org file, adding this block to the very top of it should do the trick:
 
    Unfortunately $ does not work out of the box with ~consult-buffer~ and
    ~consult-line~ since these commands add disambiguation suffixes to the
-   candidate strings. The problem can be worked around with the following hack,
-   which works with Orderless and Prescient.
+   candidate strings. The problem can be fixed by adjusting the filter regular expressions
+   accordingly. See
+   [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]]
+   for more context.
 
    #+begin_src emacs-lisp
      (defun fix-dollar (args)
@@ -316,12 +318,6 @@ org file, adding this block to the very top of it should do the trick:
              orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
              orderless-style-dispatchers '(+orderless-dispatch)))
    #+end_src
-
-   See
-   [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]]
-   for more information. Hopefully the problem can be fixed in the future by
-   improving the ~completing-read~ API, see
-   [[https://lists.gnu.org/archive/html/emacs-devel/2021-04/msg00270.html]].
 
 ** Convenient keys for ~consult-completing-read-multiple~
 
