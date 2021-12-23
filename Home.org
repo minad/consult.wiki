@@ -1127,3 +1127,35 @@ use the following:
     (interactive)
     (org-capture nil "c"))
 #+end_src
+
+** =isearch=-like backward/forward =consult-line=
+
+Type =C-s [C-s…]= to search forward and =C-r [C-r…]= to search backward.
+
+#+begin_src elisp
+(defun my/consult-line-forward ()
+  "Search for a matching line forward."
+  (interactive)
+  (define-key vertico-map (kbd "C-r") #'vertico-previous)
+  (define-key vertico-map (kbd "C-s") #'vertico-next)
+  (unwind-protect (consult-line)
+    (define-key vertico-map (kbd "C-r") nil)
+    (define-key vertico-map (kbd "C-s") nil)))
+
+(defun my/consult-line-backward ()
+  "Search for a matching line backward."
+  (interactive)
+  (defun filter (candidates)
+    (cons (car candidates) (reverse (cdr candidates))))
+  (advice-add 'consult--line-candidates :filter-return #'filter)
+  (define-key vertico-map (kbd "C-r") #'vertico-next)
+  (define-key vertico-map (kbd "C-s") #'vertico-previous)
+  (unwind-protect (consult-line)
+    (progn
+      (advice-remove 'consult--line-candidates #'filter)
+      (define-key vertico-map (kbd "C-r") nil)
+      (define-key vertico-map (kbd "C-s") nil))))
+
+(global-set-key (kbd "C-s") 'my/consult-line-forward)
+(global-set-key (kbd "C-r") 'my/consult-line-backward)
+#+end_src
