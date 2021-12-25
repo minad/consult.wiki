@@ -1164,7 +1164,6 @@ Type =C-s [C-s…]= to search forward and =C-r [C-r…]= to search backward.
   (consult-customize my/consult-line-backward
                      :keymap my/consult-line-backward-map))
 
-
 (global-set-key (kbd "C-s") 'my/consult-line-forward)
 (global-set-key (kbd "C-r") 'my/consult-line-backward)
 #+end_src
