@@ -1141,28 +1141,23 @@ Type =C-s [C-s…]= to search forward and =C-r [C-r…]= to search backward.
 (defun my/consult-line-backward ()
   "Search for a matching line backward."
   (interactive)
-  (let ((target 'consult--line-candidates)
-        (filter 'reverse))
-    (advice-add target :filter-return filter)
-    (unwind-protect (consult-line) (advice-remove target filter))))
+  (advice-add 'consult--line-candidates :filter-return 'reverse)
+  (unwind-protect (consult-line)
+    (advice-remove 'consult--line-candidates 'reverse)))
 
-(defvar my/consult-line-forward-map
-  (let ((map (make-sparse-keymap)))
-    (define-key map (kbd "C-r") #'vertico-previous)
-    (define-key map (kbd "C-s") #'vertico-next)
-    map))
+(defvar my/consult-line-forward-map (make-sparse-keymap))
+(define-key my/consult-line-forward-map (kbd "C-r") 'vertico-previous)
+(define-key my/consult-line-forward-map (kbd "C-s") 'vertico-next)
 
-(defvar my/consult-line-backward-map
-  (let ((map (make-sparse-keymap)))
-    (define-key map (kbd "C-s") #'vertico-previous)
-    (define-key map (kbd "C-r") #'vertico-next)
-    map))
+(defvar my/consult-line-backward-map (make-sparse-keymap))
+(define-key my/consult-line-backward-map (kbd "C-s") 'vertico-previous)
+(define-key my/consult-line-backward-map (kbd "C-r") 'vertico-next)
 
 (with-eval-after-load 'consult
-  (consult-customize my/consult-line-forward
-                     :keymap my/consult-line-forward-map)
   (consult-customize my/consult-line-backward
-                     :keymap my/consult-line-backward-map))
+                     :keymap my/consult-line-backward-map)
+  (consult-customize my/consult-line-forward
+                     :keymap my/consult-line-forward-map))
 
 (global-set-key (kbd "C-s") 'my/consult-line-forward)
 (global-set-key (kbd "C-r") 'my/consult-line-backward)
