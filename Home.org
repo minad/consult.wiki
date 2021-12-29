@@ -409,6 +409,41 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
 (advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
    #+end_src
 
+** Pre-select nearest heading for ~consult-org-heading~ and ~consult-outline~ using vertico
+
+When looking at an outline of the current buffer, it can be nice to see the current and surrounding headings for context and to jump to nearby headings. These pieces of code will make the nearest heading or imenu item be automatically selected when those minibuffer commands are run.
+
+First, using advice, save the current location in the buffer.
+#+begin_src emacs-lisp
+(defun set-previous-point ()
+  "Set location of point. Used before entering the minibuffer."
+  (setq previous-point (point)))
+
+(advice-add #'consult-org-heading :before #'set-previous-point)
+(advice-add #'consult-outline :before #'set-previous-point)
+#+end_src
+
+Advise ~vertico--update-candidates~ to select the nearest candidate if applicable.
+#+begin_src emacs-lisp
+(define-advice vertico--update-candidates (:after (&rest _) choose-candidate)
+  "Pick the first candidate or previous directory rather than the prompt after updating candidates."
+  (cond
+   (previous-point ; select nearest org heading or outline item
+    (let ((prop
+           (cond
+            ((eq current-minibuffer-command 'consult-org-heading) 'consult-org--heading)
+            ((eq current-minibuffer-command 'consult-outline) 'consult-location))))
+      (setq vertico--index
+            (max 0 ; if none above, choose the first below
+                 (1- (or (seq-position vertico--candidates previous-point
+                                       (lambda (cand point-pos) ; counts on candidate list being sorted
+                                         (> (car (get-text-property ; get text location marker
+                                                  0 prop cand)) point-pos)))
+                         (length vertico--candidates))))))
+    (setq previous-point nil))
+   ))
+#+end_src
+
 
 * Consult Buffer Sources
 ** Org Buffers
