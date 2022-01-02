@@ -1165,7 +1165,7 @@ use the following:
 
 ** =isearch=-like backward/forward =consult-line=
 
-Type =C-s [C-s…]= to search forward and =C-r [C-r…]= to search backward.
+Type =C-s= to search forward and =C-r= to search backward.
 
 #+begin_src elisp
 (defun my/consult-line-forward ()
@@ -1177,22 +1177,16 @@ Type =C-s [C-s…]= to search forward and =C-r [C-r…]= to search backward.
   "Search for a matching line backward."
   (interactive)
   (advice-add 'consult--line-candidates :filter-return 'reverse)
+  (vertico-reverse-mode +1)
   (unwind-protect (consult-line)
+    (vertico-reverse-mode -1)
     (advice-remove 'consult--line-candidates 'reverse)))
-
-(defvar my/consult-line-forward-map (make-sparse-keymap))
-(define-key my/consult-line-forward-map (kbd "C-r") 'vertico-previous)
-(define-key my/consult-line-forward-map (kbd "C-s") 'vertico-next)
-
-(defvar my/consult-line-backward-map (make-sparse-keymap))
-(define-key my/consult-line-backward-map (kbd "C-s") 'vertico-previous)
-(define-key my/consult-line-backward-map (kbd "C-r") 'vertico-next)
 
 (with-eval-after-load 'consult
   (consult-customize my/consult-line-backward
-                     :keymap my/consult-line-backward-map)
-  (consult-customize my/consult-line-forward
-                     :keymap my/consult-line-forward-map))
+                     :prompt "Go to line backward: ")
+  (consult-customize my/consult-line-backward
+                     :prompt "Go to line forward: "))
 
 (global-set-key (kbd "C-s") 'my/consult-line-forward)
 (global-set-key (kbd "C-r") 'my/consult-line-backward)
