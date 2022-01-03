@@ -430,7 +430,7 @@ Used to preselect nearest headings and imenu items.")
 Advise ~vertico--update-candidates~ to select the nearest candidate if applicable.
 #+begin_src emacs-lisp
 (define-advice vertico--update-candidates (:after (&rest _) choose-candidate)
-  "Pick the first candidate or previous directory rather than the prompt after updating candidates."
+  "Pick the nearest candidate rather than the first after updating candidates."
   (cond
    (previous-point
     (cond
