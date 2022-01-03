@@ -428,18 +428,30 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
 (define-advice vertico--update-candidates (:after (&rest _) choose-candidate)
   "Pick the first candidate or previous directory rather than the prompt after updating candidates."
   (cond
-   (previous-point ; select nearest org heading or outline item
-    (let ((prop
-           (cond
-            ((eq current-minibuffer-command 'consult-org-heading) 'consult-org--heading)
-            ((eq current-minibuffer-command 'consult-outline) 'consult-location))))
+   (previous-point
+    (cond
+     ;; select nearest org heading
+     ((eq current-minibuffer-command 'consult-org-heading)
       (setq vertico--index
             (max 0 ; if none above, choose the first below
-                 (1- (or (seq-position vertico--candidates previous-point
-                                       (lambda (cand point-pos) ; counts on candidate list being sorted
-                                         (> (car (get-text-property ; get text location marker
-                                                  0 prop cand)) point-pos)))
+                 (1- (or (seq-position
+                          vertico--candidates
+                          previous-point
+                          (lambda (cand point-pos) ; counts on candidate list being sorted
+                            (> (car (get-text-property ; get text location marker
+                                     0 'consult-org--heading cand)) point-pos)))
                          (length vertico--candidates))))))
+     ;; select nearest outline item
+     ((eq current-minibuffer-command 'consult-outline)
+      (setq vertico--index
+            (max 0 ; if none above, choose the first below
+                 (1- (or (seq-position
+                          vertico--candidates
+                          previous-point
+                          (lambda (cand point-pos) ; counts on candidate list being sorted
+                            (> (car (get-text-property ; get text location marker
+                                     0 'consult-location cand)) point-pos)))
+                         (length vertico--candidates)))))))
     (setq previous-point nil))
    ))
 #+end_src
