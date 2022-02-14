@@ -756,7 +756,7 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
              :state    #'consult--buffer-state
              :default  t
              :items    #'persp-get-buffer-names))
-   
+
      (push consult--source-perspective consult-buffer-sources)
    #+end_src
 
@@ -807,6 +807,29 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
      (defun consult-line-symbol-at-point ()
        (interactive)
        (consult-line (thing-at-point 'symbol)))
+   #+end_src
+
+** Start ~consult-ripgrep~ search with active region
+
+   Conditionally use the active region as the =initial= parameter value for ~consult-ripgrep~.
+
+   #+begin_src elisp
+     (defun wrapper/consult-ripgrep (consult-fn &optional dir initial)
+       "Advising function around CONSULT-FN.
+
+     DIR and INITIAL match the method signature of `consult-wrapper'."
+       (interactive "P")
+       (apply consult-fn
+	      dir
+	      ;; If you get an initial value, use that.
+	      (if initial (list initial)
+		;; Otherwise, if we have an active region, use that as the initial value.
+		(when (use-region-p)
+		  (list (buffer-substring (region-beginning) (region-end)))))))
+
+     (advice-add #'consult-ripgrep
+		 :around #'wrapper/consult-ripgrep
+		 '((name . "wrapper")))
    #+end_src
 
 ** ~counsel-grep-or-swiper~ equivalent
