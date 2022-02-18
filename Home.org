@@ -225,7 +225,7 @@ org file, adding this block to the very top of it should do the trick:
    #+begin_src emacs-lisp
      (defun fix-dollar (args)
        (if (string-suffix-p "$" (car args))
-           (list (concat (substring (car args) 0 -1) "[\x100000-\x10FFFD]*$"))
+           (list (concat (substring (car args) 0 -1) "[\x200000-\x300000]*$"))
          args))
      (advice-add #'orderless-regexp :filter-args #'fix-dollar)
      (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
@@ -258,7 +258,7 @@ org file, adding this block to the very top of it should do the trick:
          (cond
           ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
           ((string-suffix-p "$" pattern)
-           `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x100000-\x10FFFD]*$")))
+           `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x200000-\x300000]*$")))
           ;; File extensions
           ((and
             ;; Completing filename or eshell
@@ -266,7 +266,7 @@ org file, adding this block to the very top of it should do the trick:
                 (derived-mode-p 'eshell-mode))
             ;; File extension
             (string-match-p "\\`\\.." pattern))
-           `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x100000-\x10FFFD]*$")))
+           `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x200000-\x300000]*$")))
           ;; Ignore single !
           ((string= "!" pattern) `(orderless-literal . ""))
           ;; Prefix and suffix
