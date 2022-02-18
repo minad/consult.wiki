@@ -762,6 +762,8 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
 
 ** File register source
 
+Registers can store markers, file names, strings and more. File and marker registers make sense as candidates for =consult-buffer=.
+
 #+begin_src emacs-lisp
 (defun +consult--file-register-p (x)
   (setq x (cdr x))
