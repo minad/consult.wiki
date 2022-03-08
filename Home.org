@@ -821,7 +821,7 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
   (interactive "P")
   (let* ((prompt-dir (consult--directory-prompt "Fd" dir))
          (default-directory (cdr prompt-dir)))
-    (find-file (consult--find (car prompt-dir) #'consult--fd-builder initial))))
+    (call-interactively #'find-file (consult--find (car prompt-dir) #'consult--fd-builder initial))))
    #+end_src
 
 ** Start ~consult-line~ search with symbol at point
