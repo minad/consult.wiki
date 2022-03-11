@@ -341,7 +341,7 @@ org file, adding this block to the very top of it should do the trick:
    for more information.
 
    #+begin_src emacs-lisp
-     (defun consult--orderless-regexp-compiler (input type)
+     (defun consult--orderless-regexp-compiler (input type &rest _config)
        (setq input (orderless-pattern-compiler input))
        (cons
         (mapcar (lambda (r) (consult--convert-regexp r type)) input)
