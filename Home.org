@@ -671,6 +671,19 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
    (~consult-buffer-state-no-x~) that we then use to replace the
    current ~:state~ function of ~consult--source-buffer~.
 
+   Alternatively, if you wish to keep using previews with EXWM then add the
+   following workaround to keep the minibuffer focused:
+
+   #+BEGIN_SRC emacs-lisp
+     (defun consult-exwm-preview-fix (&rest _args)
+       "Kludge to stop EXWM buffers from stealing focus during Consult previews."
+       (when-let ((mini (active-minibuffer-window)))
+         (select-window (active-minibuffer-window))))
+
+     (advice-add
+         #'consult--buffer-action :after #'consult-exwm-preview-fix)
+   #+END_SRC
+
    Similarly one can exclude Tramp buffers from preview. This helps if one
    uses Tramp over an unstable connections where Tramp buffer switching can
    be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
