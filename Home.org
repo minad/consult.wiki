@@ -1533,11 +1533,11 @@ If there are more than two tabs, select tab with `+consult-tab'."
 (add-to-list 'embark-keymap-alist '(tab-index . +embark-tab-index-map))
 #+end_src
 
-** Consult emacs and web colors list.
+** Emacs and web colors list.
 
 Functions similar to =counsel-colors-emacs= and =counsel-colors-web=.
 
-Insert color name from the list of available colors or, via embark actions, insert RGB and HEX values.
+Insert color name from the list of supported colors or, via embark actions, insert RGB and HEX values.
 
 *** Consult colors functions
 #+begin_src elisp
@@ -1552,7 +1552,7 @@ Insert color name from the list of available colors or, via embark actions, inse
 (defun consult-colors-emacs (color)
   "Show a list of all supported colors for a particular frame.\
 
-You can insert or kill the name, hexadecimal or RGB value of the
+You can insert the name (default), or insert or kill the hexadecimal or RGB value of the
 selected color."
   (interactive
    (list (consult--read (list-colors-duplicates (defined-colors))
@@ -1582,9 +1582,9 @@ selected color."
           #'string-lessp)))
 
 (defun consult-colors-web (color)
-  "Show a list of all supported colors for a particular frame.\
+  "Show a list of all CSS colors.\
 
-You can insert or kill the name, hexadecimal or RGB value of the
+You can insert the name (default), or insert or kill the hexadecimal or RGB value of the
 selected color."
   (interactive
    (list (consult--read (counsel-colors--web-alist)
