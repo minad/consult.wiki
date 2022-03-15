@@ -1607,10 +1607,10 @@ Return nil if NAME does not designate a valid color."
   (when-let ((rgb (color-name-to-rgb NAME)))
     (numbers-to-string rgb color-rgb-string-separator)))
 
-(defun color-name-to-round-rgb-string (color)
+(defun color-name-to-round-rgb-string (NAME)
   "Returns the rounded RGB value of color as string \"num1,num2,num3\", with num between 0 and 1.
 Return nil if NAME does not designate a valid color."
-  (when-let ((rgb (color-name-to-rgb color)))
+  (when-let ((rgb (color-name-to-rgb NAME)))
     (numbers-to-string (rounding-numbers rgb color-rgb-round-decimal-points)
                        color-rgb-string-separator)))
 
@@ -1652,7 +1652,7 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
              (fset newname `(lambda (color)
                               (insert (,sym color))
                               (pushnew! consult-colors-history color)))
-             ;; (define-key 'embark-consult-color-action-map (kbd bind) `(,desc . ,newname))
+             ;; (define-key 'embark-consult-color-action-map (kbd bind) (cons desc newname))
              (map! :map embark-consult-color-action-map
                    :desc desc bind newname)))
 
@@ -1666,11 +1666,11 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
              (fset newname `(lambda (color)
                               (kill-new (,sym color))
                               (pushnew! consult-colors-history color)))
-             ;; (define-key 'embark-consult-color-action-map (kbd bind) `(,desc . ,newname))
+             ;; (define-key 'embark-consult-color-action-map (kbd bind) (cons desc newname))
              (map! :map embark-consult-color-action-map
                    :desc desc bind newname)))
 
-  (add-to-list 'embark-keymap-alist '(color . embark-consult-color-action-map)))//////
+  (add-to-list 'embark-keymap-alist '(color . embark-consult-color-action-map)))
 #+end_src
 
 *** Marginalized
