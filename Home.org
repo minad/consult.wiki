@@ -1532,3 +1532,127 @@ If there are more than two tabs, select tab with `+consult-tab'."
   ("r" #'+embark-tab-rename))
 (add-to-list 'embark-keymap-alist '(tab-index . +embark-tab-index-map))
 #+end_src
+
+** Consult emacs and web colours list.
+
+Functions similar to =counsel-colors-emacs= and =counsel-colors-web=.
+Insert color name from the list of available colors or, via embark actions, insert RGB and HEX values.
+
+*** Consult colors functions
+#+begin_src elisp
+(defvar consult-colors-history nil
+  "History for `consult-colors-emacs' and `consult-colors-web'.")
+
+;; No longer preloaded in Emacs 28.
+(autoload 'list-colors-duplicates "facemenu")
+;; No preloaded in consult.el
+(autoload 'consult--read "consult")
+
+(defun consult-colors-emacs (color)
+  "Show a list of all supported colors for a particular frame.\
+
+You can insert or kill the name, hexadecimal or RGB value of the
+selected color."
+  (interactive
+   (list (consult--read (list-colors-duplicates (defined-colors))
+                        :prompt "Emacs color: "
+                        :require-match t
+                        :category 'color
+                        :history '(:input consult-colors-history)
+                        )))
+  (insert color))
+
+;; Copied from counsel.el to get web colors.
+(defun counsel-colors--web-alist ()
+  "Return list of CSS colors for `counsel-colors-web'."
+  (require 'shr-color)
+  (let* ((alist (copy-alist shr-color-html-colors-alist))
+         (mp  (assoc "MediumPurple"  alist))
+         (pvr (assoc "PaleVioletRed" alist))
+         (rp  (assoc "RebeccaPurple" alist)))
+    ;; Backport GNU Emacs bug#30377
+    (when mp (setcdr mp "#9370db"))
+    (when pvr (setcdr pvr "#db7093"))
+    (unless rp (push (cons "rebeccapurple" "#663399") alist))
+    (sort (mapcar (lambda (cell)
+                    (propertize (downcase (car cell))
+                                'hex (downcase (cdr cell))))
+                  alist)
+          #'string-lessp)))
+
+(defun consult-colors-web (color)
+  "Show a list of all supported colors for a particular frame.\
+
+You can insert or kill the name, hexadecimal or RGB value of the
+selected color."
+  (interactive
+   (list (consult--read (counsel-colors--web-alist)
+                        :prompt "Color: "
+                        :require-match t
+                        :category 'color
+                        :history '(:input consult-colors-history)
+                        )))
+  (insert color))
+#+end_src
+
+*** Embark actions
+**** Convert color's names
+
+#+begin_src elisp
+(defvar colors-rgb-decimal-points 2 "Number of decimal points rounding RGB colors")
+(defvar colors-rgb-separator "," "SEPARATOR between numbers")
+
+(defun rounding-numbers (list-of-num)
+  (let ((rounding (* 10 colors-rgb-decimal-points)))
+    (cl-loop for x in list-of-num
+             collect (/ (fround (* rounding x)) rounding))))
+
+(defun numbers-to-string (list-of-num)
+  "Converts a list of numbers to an string \"num1,num2,num3,...\"."
+  (mapconcat #'number-to-string list-of-num colors-rgb-separator))
+
+;; Convert colors
+(defun colors--rgb-string (color)
+  "Returns the RGB value of color as string \"num1,num2,num3\", with num between 0 and 1"
+  (numbers-to-string (color-name-to-rgb color)))
+
+(defun colors--rounded-rgb-string (color)
+  "Returns the rounded RGB value of color as string \"num1,num2,num3\", with num between 0 and 1"
+  (numbers-to-string (rounding-numbers (color-name-to-rgb color))))
+
+;; Adapted from counsel.el to conver color name to hex.
+(defun counsel-colors--hex (color)
+  "Return hexadecimal RGB value of color with NAME.
+Return nil if NAME does not designate a valid color."
+  (when-let* ((rgb (color-name-to-rgb color))
+              ;; Sets 2 digits per component.
+              (hex (apply #'color-rgb-to-hex (append rgb '(2)))))
+    hex))
+#+end_src
+
+**** Embark config
+
+Config using Doom emacs.
+
+#+begin_src elisp
+(after! embark
+  (embark-define-keymap embark-consult-colors-actions-map
+    "Keymap for embark actions in the `color' category of marginalia.")
+
+  (map! :map embark-consult-colors-actions-map
+        :desc "Insert RGB" "r" (lambda (color) (insert (colors--rgb-string color)))
+        :desc "Insert rRGB" "d" (lambda (color) (insert (colors--rounded-rgb-string color)))
+        :desc "Insert hex" "h" (lambda (color) (insert (counsel-colors--hex color)))
+        :desc "Kill RGB" "R" (lambda (color) (kill-new (colors--rgb-string color)))
+        :desc "Kill rRGB" "D" (lambda (color) (kill-new (colors--rounded-rgb-string color)))
+        :desc "Kill hex" "H" (lambda (color) (kill-new (counsel-colors--hex color))))
+
+  (add-to-list 'embark-keymap-alist '(color . embark-consult-colors-actions-map)))
+#+end_src
+
+*** Marginalized
+
+Compatibility with Marginalized comes for free, since it already defines the category =color=, for which uses =marginalia-annotate-color=.
+
+
+
