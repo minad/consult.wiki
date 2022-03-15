@@ -1626,7 +1626,7 @@ Return nil if NAME does not designate a valid color."
 
 **** Embark config
 
-Config using Doom emacs. For doomed users not using Doom, evaluate code in =after!= using =define-key= instead of =map!=.
+Config using Doom emacs. For doomed users not using Doom, evaluate code in =(after! embark ... )= using =define-key= instead of =map!=.
 
 #+begin_src elisp
 (after! embark
@@ -1635,29 +1635,18 @@ Config using Doom emacs. For doomed users not using Doom, evaluate code in =afte
 
   ;; Kill and insert versions
   (defvar embark-consult-color-functions-alist
-    '((color-name-to-round-rgb-string . "rRGB")
-      (color-name-to-rgb-string . "RGB")
-      (counsel-colors--hex . "hex"))
-    "Cons list of (fun . desc) of functions converting a color name to some value.
+    '(((color-name-to-round-rgb-string . "rRGB") . ("r" . "k"))
+      ((color-name-to-rgb-string       . "RGB")  . ("R" . "K"))
+      ((counsel-colors--hex            . "hex")  . ("h" . "H")))
+    "Cons list of ((fun . desc) . (bind_insert . bind_kill)) of functions converting a color name to some value.
 Used to define their `insert' and `kill-new' versions for embark actions.")
 
-  (defvar embark-consult-color-insert-alist
-    (cl-mapcar #'cons
-               embark-consult-color-functions-alist
-               '("r" "R" "h"))
-    "Cons list of (fun . bind) for functions and bindings for inserting color code.")
-
-  (defvar embark-consult-color-kill-alist
-    (cl-mapcar #'cons
-               embark-consult-color-functions-alist
-               '("k" "K" "H"))
-    "Cons list of (fun . bind) for functions and bindings for killing color code.")
-
   ;; Define `insert' versions
-  (cl-loop for (fun . bind) in embark-consult-color-insert-alist do
+  (cl-loop for fun in embark-consult-color-functions-alist do
            ;; (message "dir %s, name %s" (car dirname) (cdr dirname))
-           (let* ((sym (car fun))
-                  (desc (format "Insert %s" (cdr fun)))
+           (let* ((sym (caar fun))
+                  (bind (cadr fun))
+                  (desc (format "Insert %s" (cdar fun)))
                   (newname (intern (format "%s-insert" (symbol-name sym)))))
              ;; `(lambda (color) (insert (apply ',fun (list color))))
              (fset newname `(lambda (color)
@@ -1668,9 +1657,10 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
                    :desc desc bind newname)))
 
   ;; Define `kill-new' versions
-  (cl-loop for (fun . bind) in embark-consult-color-kill-alist do
-           (let* ((sym (car fun))
-                  (desc (format "Kill %s" (cdr fun)))
+  (cl-loop for fun in embark-consult-color-functions-alist do
+           (let* ((sym (caar fun))
+                  (bind (cddr fun))
+                  (desc (format "Insert %s" (cdar fun)))
                   (newname (intern (format "%s-kill" (symbol-name sym)))))
              ;; `(lambda (color) (kill-new (apply ',fun (list color))))
              (fset newname `(lambda (color)
@@ -1680,7 +1670,7 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
              (map! :map embark-consult-color-action-map
                    :desc desc bind newname)))
 
-  (add-to-list 'embark-keymap-alist '(color . embark-consult-color-action-map)))
+  (add-to-list 'embark-keymap-alist '(color . embark-consult-color-action-map)))//////
 #+end_src
 
 *** Marginalized
