@@ -1533,9 +1533,10 @@ If there are more than two tabs, select tab with `+consult-tab'."
 (add-to-list 'embark-keymap-alist '(tab-index . +embark-tab-index-map))
 #+end_src
 
-** Consult emacs and web colours list.
+** Consult emacs and web colors list.
 
 Functions similar to =counsel-colors-emacs= and =counsel-colors-web=.
+
 Insert color name from the list of available colors or, via embark actions, insert RGB and HEX values.
 
 *** Consult colors functions
