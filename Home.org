@@ -1537,7 +1537,7 @@ If there are more than two tabs, select tab with `+consult-tab'."
 
 Functions similar to =counsel-colors-emacs= and =counsel-colors-web=.
 
-Insert color name from the list of supported colors or, via embark actions, insert RGB and HEX values.
+Insert color name from the list of supported colors or, via embark actions, insert RGB or HEX values.
 
 *** Consult colors functions
 #+begin_src elisp
@@ -1563,23 +1563,11 @@ selected color."
                         )))
   (insert color))
 
-;; Copied from counsel.el to get web colors.
-(defun counsel-colors--web-alist ()
-  "Return list of CSS colors for `counsel-colors-web'."
+;; Adapted from counsel.el to get web colors.
+(defun counsel-colors--web-list nil
+  "Return list of CSS colors for `counsult-colors-web'."
   (require 'shr-color)
-  (let* ((alist (copy-alist shr-color-html-colors-alist))
-         (mp  (assoc "MediumPurple"  alist))
-         (pvr (assoc "PaleVioletRed" alist))
-         (rp  (assoc "RebeccaPurple" alist)))
-    ;; Backport GNU Emacs bug#30377
-    (when mp (setcdr mp "#9370db"))
-    (when pvr (setcdr pvr "#db7093"))
-    (unless rp (push (cons "rebeccapurple" "#663399") alist))
-    (sort (mapcar (lambda (cell)
-                    (propertize (downcase (car cell))
-                                'hex (downcase (cdr cell))))
-                  alist)
-          #'string-lessp)))
+  (sort (mapcar #'downcase (mapcar #'car shr-color-html-colors-alist)) #'string-lessp))
 
 (defun consult-colors-web (color)
   "Show a list of all CSS colors.\
@@ -1587,7 +1575,7 @@ selected color."
 You can insert the name (default), or insert or kill the hexadecimal or RGB value of the
 selected color."
   (interactive
-   (list (consult--read (counsel-colors--web-alist)
+   (list (consult--read (counsel-colors--web-list)
                         :prompt "Color: "
                         :require-match t
                         :category 'color
@@ -1596,36 +1584,41 @@ selected color."
   (insert color))
 #+end_src
 
-*** Embark actions
+*** Embark integration
 **** Convert color's names
 
 #+begin_src elisp
-(defvar colors-rgb-decimal-points 2 "Number of decimal points rounding RGB colors")
-(defvar colors-rgb-separator "," "SEPARATOR between numbers")
+(defun rounding-numbers (list-of-num decimal-points)
+  "Return (as a float) the list of nearest integers to each number of list-of-num."
+  (let ((rounding (expt 10 decimal-points)))
+    (mapcar (lambda (x) (/ (fround (* rounding x)) rounding)) list-of-num)))
 
-(defun rounding-numbers (list-of-num)
-  (let ((rounding (* 10 colors-rgb-decimal-points)))
-    (cl-loop for x in list-of-num
-             collect (/ (fround (* rounding x)) rounding))))
+(defun numbers-to-string (list-of-num SEPARATOR)
+  "Converts a list of numbers to a string \"num1,num2,num3,...\"."
+  (mapconcat #'number-to-string list-of-num SEPARATOR))
 
-(defun numbers-to-string (list-of-num)
-  "Converts a list of numbers to an string \"num1,num2,num3,...\"."
-  (mapconcat #'number-to-string list-of-num colors-rgb-separator))
+;; Colors RGB number as string
+(defvar color-rgb-round-decimal-points 2 "Number of decimal points to round RGB colors.")
+(defvar color-rgb-string-separator "," "SEPARATOR between numbers for RGB strings.")
 
-;; Convert colors
-(defun colors--rgb-string (color)
-  "Returns the RGB value of color as string \"num1,num2,num3\", with num between 0 and 1"
-  (numbers-to-string (color-name-to-rgb color)))
+(defun color-name-to-rgb-string (NAME)
+  "Return the RGB value of color NAME as string \"num1,num2,num3\", with num between 0 and 1.
+Return nil if NAME does not designate a valid color."
+  (when-let ((rgb (color-name-to-rgb NAME)))
+    (numbers-to-string rgb color-rgb-string-separator)))
 
-(defun colors--rounded-rgb-string (color)
-  "Returns the rounded RGB value of color as string \"num1,num2,num3\", with num between 0 and 1"
-  (numbers-to-string (rounding-numbers (color-name-to-rgb color))))
+(defun color-name-to-round-rgb-string (color)
+  "Returns the rounded RGB value of color as string \"num1,num2,num3\", with num between 0 and 1.
+Return nil if NAME does not designate a valid color."
+  (when-let ((rgb (color-name-to-rgb color)))
+    (numbers-to-string (rounding-numbers rgb color-rgb-round-decimal-points)
+                       color-rgb-string-separator)))
 
 ;; Adapted from counsel.el to conver color name to hex.
-(defun counsel-colors--hex (color)
-  "Return hexadecimal RGB value of color with NAME.
+(defun counsel-colors--hex (NAME)
+  "Return hexadecimal value of color with NAME.
 Return nil if NAME does not designate a valid color."
-  (when-let* ((rgb (color-name-to-rgb color))
+  (when-let* ((rgb (color-name-to-rgb NAME))
               ;; Sets 2 digits per component.
               (hex (apply #'color-rgb-to-hex (append rgb '(2)))))
     hex))
@@ -1633,22 +1626,61 @@ Return nil if NAME does not designate a valid color."
 
 **** Embark config
 
-Config using Doom emacs.
+Config using Doom emacs. For doomed users not using Doom, evaluate code in =after!= using =define-key= instead of =map!=.
 
 #+begin_src elisp
 (after! embark
-  (embark-define-keymap embark-consult-colors-actions-map
+  (embark-define-keymap embark-consult-color-action-map
     "Keymap for embark actions in the `color' category of marginalia.")
 
-  (map! :map embark-consult-colors-actions-map
-        :desc "Insert RGB" "r" (lambda (color) (insert (colors--rgb-string color)))
-        :desc "Insert rRGB" "d" (lambda (color) (insert (colors--rounded-rgb-string color)))
-        :desc "Insert hex" "h" (lambda (color) (insert (counsel-colors--hex color)))
-        :desc "Kill RGB" "R" (lambda (color) (kill-new (colors--rgb-string color)))
-        :desc "Kill rRGB" "D" (lambda (color) (kill-new (colors--rounded-rgb-string color)))
-        :desc "Kill hex" "H" (lambda (color) (kill-new (counsel-colors--hex color))))
+  ;; Kill and insert versions
+  (defvar embark-consult-color-functions-alist
+    '((color-name-to-round-rgb-string . "rRGB")
+      (color-name-to-rgb-string . "RGB")
+      (counsel-colors--hex . "hex"))
+    "Cons list of (fun . desc) of functions converting a color name to some value.
+Used to define their `insert' and `kill-new' versions for embark actions.")
 
-  (add-to-list 'embark-keymap-alist '(color . embark-consult-colors-actions-map)))
+  (defvar embark-consult-color-insert-alist
+    (cl-mapcar #'cons
+               embark-consult-color-functions-alist
+               '("r" "R" "h"))
+    "Cons list of (fun . bind) for functions and bindings for inserting color code.")
+
+  (defvar embark-consult-color-kill-alist
+    (cl-mapcar #'cons
+               embark-consult-color-functions-alist
+               '("k" "K" "H"))
+    "Cons list of (fun . bind) for functions and bindings for killing color code.")
+
+  ;; Define `insert' versions
+  (cl-loop for (fun . bind) in embark-consult-color-insert-alist do
+           ;; (message "dir %s, name %s" (car dirname) (cdr dirname))
+           (let* ((sym (car fun))
+                  (desc (format "Insert %s" (cdr fun)))
+                  (newname (intern (format "%s-insert" (symbol-name sym)))))
+             ;; `(lambda (color) (insert (apply ',fun (list color))))
+             (fset newname `(lambda (color)
+                              (insert (,sym color))
+                              (pushnew! consult-colors-history color)))
+             ;; (define-key 'embark-consult-color-action-map (kbd bind) `(,desc . ,newname))
+             (map! :map embark-consult-color-action-map
+                   :desc desc bind newname)))
+
+  ;; Define `kill-new' versions
+  (cl-loop for (fun . bind) in embark-consult-color-kill-alist do
+           (let* ((sym (car fun))
+                  (desc (format "Kill %s" (cdr fun)))
+                  (newname (intern (format "%s-kill" (symbol-name sym)))))
+             ;; `(lambda (color) (kill-new (apply ',fun (list color))))
+             (fset newname `(lambda (color)
+                              (kill-new (,sym color))
+                              (pushnew! consult-colors-history color)))
+             ;; (define-key 'embark-consult-color-action-map (kbd bind) `(,desc . ,newname))
+             (map! :map embark-consult-color-action-map
+                   :desc desc bind newname)))
+
+  (add-to-list 'embark-keymap-alist '(color . embark-consult-color-action-map)))
 #+end_src
 
 *** Marginalized
