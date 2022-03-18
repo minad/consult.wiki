@@ -677,8 +677,9 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
    #+BEGIN_SRC emacs-lisp
      (defun consult-exwm-preview-fix (&rest _args)
        "Kludge to stop EXWM buffers from stealing focus during Consult previews."
-       (when-let ((mini (active-minibuffer-window)))
-         (select-window (active-minibuffer-window))))
+       (when (derived-mode-p 'exwm-mode)
+         (when-let ((mini (active-minibuffer-window)))
+           (select-window (active-minibuffer-window)))))
 
      (advice-add
          #'consult--buffer-action :after #'consult-exwm-preview-fix)
