@@ -303,7 +303,7 @@ org file, adding this block to the very top of it should do the trick:
        ;; 4. (setq completion-styles '(substring orderless basic))
        ;; Combine substring, orderless and basic.
        ;;
-       (setq completion-styles '(orderless)
+       (setq completion-styles '(orderless basic)
              completion-category-defaults nil
              ;;; Enable partial-completion for files.
              ;;; Either give orderless precedence or partial-completion.
