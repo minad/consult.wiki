@@ -372,38 +372,38 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
 (defun my/consult-imenu-around-advice (ci-orig &rest r)
   "Patch orderless to inhibit matching group categories in consult-imenu."
   (if-let* ((config (cdr (seq-find (lambda (x) (derived-mode-p (car x)))
-				   consult-imenu-config)))
-	    (types (plist-get config :types))
-	    (types-regex (rx-to-string
-			  `(and line-start (or ,@(mapcar #'cadr types)) ? ))))
+                                   consult-imenu-config)))
+            (types (plist-get config :types))
+            (types-regex (rx-to-string
+                          `(and line-start (or ,@(mapcar #'cadr types)) ? ))))
       (cl-letf* ((of-orig (symbol-function 'orderless-filter))
-		 ((symbol-function 'orderless-filter) ;patch pattern compiler within filter
-		  (lambda (&rest r)
-		    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
-			       ((symbol-function 'orderless-pattern-compiler)
-				(lambda (&rest r)
-				  (if (and (eq (length r) 1) ;single match string starts
-					   (string-match-p types-regex (car r)))
-				      (apply opc-orig r)
-				    (mapcar (lambda (x) ;replace beginning-of-string
-					      (if (string-match (regexp-quote "\\`" ) x)
-						  (concat types-regex
-							  (replace-match "\\b" nil t x))
-						(concat types-regex ".*?" x)))
-					    (apply opc-orig r))))))
-		      (apply of-orig r))))
-		 (oh-orig (symbol-function 'orderless--highlight))
-		 ((symbol-function 'orderless--highlight) ; patch highlighter to skip type
-		  (lambda (regexps string)
-		    (if-let* ((pref
-			       (next-single-property-change 0 'consult--type string)))
-			(cl-letf* ((sm-orig (symbol-function 'string-match))
-				   ((symbol-function 'string-match)
-				    (lambda (re str)
-				      (funcall sm-orig re str (1+ pref)))))
-			  (funcall oh-orig regexps string))
-		      (funcall oh-orig regexps string)))))
-	(apply ci-orig r))
+                 ((symbol-function 'orderless-filter) ;patch pattern compiler within filter
+                  (lambda (&rest r)
+                    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
+                               ((symbol-function 'orderless-pattern-compiler)
+                                (lambda (&rest r)
+                                  (if (and (eq (length r) 1) ;single match string starts
+                                           (string-match-p types-regex (car r)))
+                                      (apply opc-orig r)
+                                    (mapcar (lambda (x) ;replace beginning-of-string
+                                              (if (string-match (regexp-quote "\\`" ) x)
+                                                  (concat types-regex
+                                                          (replace-match "\\b" nil t x))
+                                                (concat types-regex ".*?" x)))
+                                            (apply opc-orig r))))))
+                      (apply of-orig r))))
+                 (oh-orig (symbol-function 'orderless--highlight))
+                 ((symbol-function 'orderless--highlight) ; patch highlighter to skip type
+                  (lambda (regexps string)
+                    (if-let* ((pref
+                               (next-single-property-change 0 'consult--type string)))
+                        (cl-letf* ((sm-orig (symbol-function 'string-match))
+                                   ((symbol-function 'string-match)
+                                    (lambda (re str)
+                                      (funcall sm-orig re str (1+ pref)))))
+                          (funcall oh-orig regexps string))
+                      (funcall oh-orig regexps string)))))
+        (apply ci-orig r))
     (apply ci-orig r)))
 
 (advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
@@ -653,15 +653,15 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
      (defun consult-buffer-state-no-x ()
        "Buffer state function that doesn't preview X buffers."
        (let ((orig-state (consult--buffer-state))
-             (filter (lambda (cand restore)
-                       (if (or restore
+             (filter (lambda (action cand)
+                       (if (or (eq action 'finish)
                                (let ((buffer (get-buffer cand)))
                                  (and buffer
                                       (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
                            cand
                          nil))))
-         (lambda (cand restore)
-           (funcall orig-state (funcall filter cand restore) restore))))
+         (lambda (action cand)
+           (funcall orig-state action (funcall filter action cand)))))
 
      (setq consult--source-buffer
            (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
@@ -693,15 +693,15 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
      (defun consult-buffer-state-no-tramp ()
        "Buffer state function that doesn't preview Tramp buffers."
        (let ((orig-state (consult--buffer-state))
-             (filter (lambda (cand restore)
-                       (if (or restore
+             (filter (lambda (action cand)
+                       (if (or (eq action 'finish)
                                (let ((buffer (get-buffer cand)))
                                  (and buffer
                                       (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
                            cand
                          nil))))
-         (lambda (cand restore)
-           (funcall orig-state (funcall filter cand restore) restore))))
+         (lambda (action cand)
+           (funcall orig-state action (funcall filter action cand)))))
 
      (setq consult--source-buffer
            (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
@@ -883,9 +883,9 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
      DIR and GIVEN-INITIAL match the method signature of `consult-wrapper'."
        (interactive)
        (let ((initial (list (or given-initial
-		       (when (use-region-p)
-			 (buffer-substring (region-beginning) (region-end)))))))
-	 (apply consult-fn dir initial)))
+                       (when (use-region-p)
+                         (buffer-substring (region-beginning) (region-end)))))))
+         (apply consult-fn dir initial)))
    #+end_src
 
 ** ~counsel-grep-or-swiper~ equivalent
@@ -1318,8 +1318,8 @@ This can be useful if you want to set =tab-bar-show= to =nil=
 (defun +consult--tab-preview ()
   "Preview function for tabs."
   (let ((orig-wc (current-window-configuration)))
-    (lambda (cand restore)
-      (if restore
+    (lambda (action cand)
+      (if (eq action 'exit)
           (set-window-configuration orig-wc nil t)
         (when cand
           (let* ((index (+tab-bar--index-from-candidate cand))
@@ -1367,7 +1367,7 @@ This can be useful if you want to set =tab-bar-show= to =nil=
 
 ** Another approach to tab-bar completion with marginalia
 
-Due to the fact that it is almost impossible to properly complete tabs from a tab bar by their name if their names are not unique, the only thing left is to complete their indexes. This approach is an improvement on the code from the previous section. Only now we use marginalia to display the name. 
+Due to the fact that it is almost impossible to properly complete tabs from a tab bar by their name if their names are not unique, the only thing left is to complete their indexes. This approach is an improvement on the code from the previous section. Only now we use marginalia to display the name.
 
 Here is the result
 
@@ -1427,8 +1427,8 @@ use this saved list in marginalia annotations of the current tab.")
 (defun +consult--tab-index-preview ()
   "Preview function for tab-index."
   (let ((orig-wc (current-window-configuration)))
-    (lambda (cand restore)
-      (if restore
+    (lambda (action cand)
+      (if (eq action 'exit)
           (set-window-configuration orig-wc nil t)
         (when cand
           (set-window-configuration
@@ -1438,7 +1438,7 @@ use this saved list in marginalia annotations of the current tab.")
                       ;; there is no tab wc (usually current tab)
                       orig-wc)
            nil t))))))
-                
+
 (defvar +consult--source-tab-index
   (list :name "Tab"
         :category 'tab-index
@@ -1701,6 +1701,3 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
 *** Marginalized
 
 Compatibility with Marginalized comes for free, since it already defines the category =color=, for which uses =marginalia-annotate-color=.
-
-
-
