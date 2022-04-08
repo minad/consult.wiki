@@ -654,7 +654,7 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
        "Buffer state function that doesn't preview X buffers."
        (let ((orig-state (consult--buffer-state))
              (filter (lambda (action cand)
-                       (if (or (eq action 'finish)
+                       (if (or (eq action 'return)
                                (let ((buffer (get-buffer cand)))
                                  (and buffer
                                       (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
@@ -694,7 +694,7 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
        "Buffer state function that doesn't preview Tramp buffers."
        (let ((orig-state (consult--buffer-state))
              (filter (lambda (action cand)
-                       (if (or (eq action 'finish)
+                       (if (or (eq action 'return)
                                (let ((buffer (get-buffer cand)))
                                  (and buffer
                                       (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
