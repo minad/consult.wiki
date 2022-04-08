@@ -888,7 +888,7 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
          (apply consult-fn dir initial)))
    #+end_src
 
-** ~counsel-grep-or-swiper~ equivalent
+** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
 
    If ~consult-line~ is slow in large buffers, this may be useful. Without
    native compilation, I can increase the limit significantly. With native
