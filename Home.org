@@ -17,347 +17,347 @@ org file, adding this block to the very top of it should do the trick:
 * Configuration
 ** Manual preview for non-Consult commands using Embark
 
-   #+begin_src emacs-lisp
-     (define-key minibuffer-local-map (kbd "M-.") #'my-embark-preview)
-     (defun my-embark-preview ()
-       (interactive)
-       (unless (bound-and-true-p consult--preview-function) ;; Disable preview for Consult commands
-         (save-selected-window
-           (let ((embark-quit-after-action))
-             (embark-default-action)))))
-   #+end_src
+#+begin_src emacs-lisp
+  (define-key minibuffer-local-map (kbd "M-.") #'my-embark-preview)
+  (defun my-embark-preview ()
+    (interactive)
+    (unless (bound-and-true-p consult--preview-function) ;; Disable preview for Consult commands
+      (save-selected-window
+        (let ((embark-quit-after-action))
+          (embark-default-action)))))
+#+end_src
 
 ** Toggle preview during active completion session
 
-   It is possible to enable/disable preview during an active =completing-read=
-   session, by writing a small command. See [[https://github.com/minad/consult/issues/233][#233]].
+It is possible to enable/disable preview during an active =completing-read=
+session, by writing a small command. See [[https://github.com/minad/consult/issues/233][#233]].
 
-   #+begin_src emacs-lisp
-     (defvar-local consult-toggle-preview-orig nil)
+#+begin_src emacs-lisp
+  (defvar-local consult-toggle-preview-orig nil)
 
-     (defun consult-toggle-preview ()
-       "Command to enable/disable preview."
-       (interactive)
-       (if consult-toggle-preview-orig
-           (setq consult--preview-function consult-toggle-preview-orig
-                 consult-toggle-preview-orig nil)
-         (setq consult-toggle-preview-orig consult--preview-function
-               consult--preview-function #'ignore)))
+  (defun consult-toggle-preview ()
+    "Command to enable/disable preview."
+    (interactive)
+    (if consult-toggle-preview-orig
+        (setq consult--preview-function consult-toggle-preview-orig
+              consult-toggle-preview-orig nil)
+      (setq consult-toggle-preview-orig consult--preview-function
+            consult--preview-function #'ignore)))
 
-     ;; Bind to `vertico-map' or `selectrum-minibuffer-map'
-     (define-key vertico-map (kbd "M-P") #'consult-toggle-preview)
-   #+end_src
+  ;; Bind to `vertico-map' or `selectrum-minibuffer-map'
+  (define-key vertico-map (kbd "M-P") #'consult-toggle-preview)
+#+end_src
 
 ** Configure S-up/S-down preview keys
 
-   It is possible to configure multiple preview keys, for example S-up/S-down,
-   such that one can scroll over the list of candidates while doing preview. For
-   Vertico the following configuration can be used.
+It is possible to configure multiple preview keys, for example S-up/S-down,
+such that one can scroll over the list of candidates while doing preview. For
+Vertico the following configuration can be used.
 
-   #+begin_src emacs-lisp
-     (define-key vertico-map [S-up] #'vertico-previous)
-     (define-key vertico-map [S-down] #'vertico-next)
-     (consult-customize consult-recent-file :preview-key '([S-up] [S-down]))
-   #+end_src
+#+begin_src emacs-lisp
+  (define-key vertico-map [S-up] #'vertico-previous)
+  (define-key vertico-map [S-down] #'vertico-next)
+  (consult-customize consult-recent-file :preview-key '([S-up] [S-down]))
+#+end_src
 
-   For Selectrum use the =selectrum-minibuffer-map= and
-   =selectrum-next/previous-candidate= instead.
+For Selectrum use the =selectrum-minibuffer-map= and
+=selectrum-next/previous-candidate= instead.
 
 ** Add command-local keybinding
 
-   For example if =consult-line= is bound to =C-s=, you may
-   want to load the latest search term when pressing =C-s C-s=.
-   This can be achieved by binding =C-s= in the consult-line local keymap.
+For example if =consult-line= is bound to =C-s=, you may
+want to load the latest search term when pressing =C-s C-s=.
+This can be achieved by binding =C-s= in the consult-line local keymap.
 
-   #+begin_src elisp
-     (defvar my-consult-line-map
-       (let ((map (make-sparse-keymap)))
-         (define-key map "\C-s" #'previous-history-element)
-         map))
+#+begin_src elisp
+  (defvar my-consult-line-map
+    (let ((map (make-sparse-keymap)))
+      (define-key map "\C-s" #'previous-history-element)
+      map))
 
-     (consult-customize consult-line :keymap my-consult-line-map)
-   #+end_src
+  (consult-customize consult-line :keymap my-consult-line-map)
+#+end_src
 
 ** Add category-specific minibuffer keybindings
 
-   As a less fine-grained alternative to the above method, the following
-   function creates minibuffer keybindings that take effect only for
-   specific categories of items.
+As a less fine-grained alternative to the above method, the following
+function creates minibuffer keybindings that take effect only for
+specific categories of items.
 
-   #+begin_src emacs-lisp
-     (defun define-minibuffer-key (key &rest defs)
-       "Define KEY conditionally in the minibuffer.
-     DEFS is a plist associating completion categories to commands."
-       (define-key minibuffer-local-map key
-         (list 'menu-item nil defs :filter
-               (lambda (d)
-                 (plist-get d (completion-metadata-get
-                               (completion-metadata (minibuffer-contents)
-                                                    minibuffer-completion-table
-                                                    minibuffer-completion-predicate)
-                               'category))))))
-   #+end_src
+#+begin_src emacs-lisp
+  (defun define-minibuffer-key (key &rest defs)
+    "Define KEY conditionally in the minibuffer.
+  DEFS is a plist associating completion categories to commands."
+    (define-key minibuffer-local-map key
+      (list 'menu-item nil defs :filter
+            (lambda (d)
+              (plist-get d (completion-metadata-get
+                            (completion-metadata (minibuffer-contents)
+                                                 minibuffer-completion-table
+                                                 minibuffer-completion-predicate)
+                            'category))))))
+#+end_src
 
-   For instance, the following binds =C-s= to =previous-history-element=
-   not only in =consult-line=, but also in =consult-oultine=,
-   =consult-mark=, etc; moreover, it binds =C-s= to =consult-find-for-minibuffer=
-   (defined [[#using-find-in-the-minibuffer][below]] in this wiki) whenever the
-   minibuffer is reading a file name.
+For instance, the following binds =C-s= to =previous-history-element=
+not only in =consult-line=, but also in =consult-oultine=,
+=consult-mark=, etc; moreover, it binds =C-s= to =consult-find-for-minibuffer=
+(defined [[#using-find-in-the-minibuffer][below]] in this wiki) whenever the
+minibuffer is reading a file name.
 
-   #+begin_src emacs-lisp
-     (define-minibuffer-key "\C-s"
-       'consult-location #'previous-history-element
-       'file #'consult-find-for-minibuffer)
-   #+end_src
+#+begin_src emacs-lisp
+  (define-minibuffer-key "\C-s"
+    'consult-location #'previous-history-element
+    'file #'consult-find-for-minibuffer)
+#+end_src
 
 ** ~consult-outline~ support for eshell prompts
 
-   In order to support quick jumping to prompts in eshell via =consult-outline= we
-   can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
+In order to support quick jumping to prompts in eshell via =consult-outline= we
+can set the =outline-regexp= appropriately in the =eshell-mode= ([[https://github.com/minad/consult/issues/130][#130]]).
 
-   #+begin_src elisp
-     (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
-   #+end_src
+#+begin_src elisp
+  (add-hook 'eshell-mode-hook (lambda () (setq outline-regexp eshell-prompt-regexp)))
+#+end_src
 
 ** Hide all sources, except normal buffers in ~consult-buffer~ by default
 
-   Makes only the open buffers list visible when calling =consult-buffer= command
-   by hiding the other sources, but still allowing the narrowing to recent files
-   (by typing =f SPC=), bookmarks (=m SPC=) and project buffer and/or files (=p
-   SPC=).
+Makes only the open buffers list visible when calling =consult-buffer= command
+by hiding the other sources, but still allowing the narrowing to recent files
+(by typing =f SPC=), bookmarks (=m SPC=) and project buffer and/or files (=p
+SPC=).
 
-   See issue [[https://github.com/minad/consult/issues/203][#203]] for more context and use case example.
+See issue [[https://github.com/minad/consult/issues/203][#203]] for more context and use case example.
 
-   #+begin_src elisp
-     (dolist (src consult-buffer-sources)
-       (unless (eq src 'consult--source-buffer)
-         (set src (plist-put (symbol-value src) :hidden t))))
-   #+end_src
+#+begin_src elisp
+  (dolist (src consult-buffer-sources)
+    (unless (eq src 'consult--source-buffer)
+      (set src (plist-put (symbol-value src) :hidden t))))
+#+end_src
 
 ** Start command with initial narrowing
 
-   Start with initial narrowing ([[https://github.com/minad/consult/issues/203][#203]]). Note that there is also the possibility to
-   mark sources as initially =:hidden=. This is an alternative to initial
-   narrowing.
+Start with initial narrowing ([[https://github.com/minad/consult/issues/203][#203]]). Note that there is also the possibility to
+mark sources as initially =:hidden=. This is an alternative to initial
+narrowing.
 
-   #+begin_src elisp
-     ;; Configure initial narrowing per command
-     (defvar consult-initial-narrow-config
-       '((consult-buffer . ?b)))
+#+begin_src elisp
+  ;; Configure initial narrowing per command
+  (defvar consult-initial-narrow-config
+    '((consult-buffer . ?b)))
 
-     ;; Add initial narrowing hook
-     (defun consult-initial-narrow ()
-       (when-let (key (alist-get this-command consult-initial-narrow-config))
-         (setq unread-command-events (append unread-command-events (list key 32)))))
-     (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
-   #+end_src
+  ;; Add initial narrowing hook
+  (defun consult-initial-narrow ()
+    (when-let (key (alist-get this-command consult-initial-narrow-config))
+      (setq unread-command-events (append unread-command-events (list key 32)))))
+  (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
+#+end_src
 
 ** Narrowing which-key help without delay
 
-   After pressing =consult-narrow-key=, the which-key menu should appear
-   immediately ([[https://github.com/minad/consult/issues/191][#191]]).
+After pressing =consult-narrow-key=, the which-key menu should appear
+immediately ([[https://github.com/minad/consult/issues/191][#191]]).
 
-   #+begin_src elisp
-     (defun immediate-which-key-for-narrow (fun &rest args)
-       (let* ((refresh t)
-              (timer (and consult-narrow-key
-                          (memq :narrow args)
-                          (run-at-time 0.05 0.05
-                                       (lambda ()
-                                         (if (eq last-input-event (elt consult-narrow-key 0))
-                                             (when refresh
-                                               (setq refresh nil)
-                                               (which-key--update))
-                                           (setq refresh t)))))))
-         (unwind-protect
-             (apply fun args)
-           (when timer
-             (cancel-timer timer)))))
-     (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
-   #+end_src
+#+begin_src elisp
+  (defun immediate-which-key-for-narrow (fun &rest args)
+    (let* ((refresh t)
+           (timer (and consult-narrow-key
+                       (memq :narrow args)
+                       (run-at-time 0.05 0.05
+                                    (lambda ()
+                                      (if (eq last-input-event (elt consult-narrow-key 0))
+                                          (when refresh
+                                            (setq refresh nil)
+                                            (which-key--update))
+                                        (setq refresh t)))))))
+      (unwind-protect
+          (apply fun args)
+        (when timer
+          (cancel-timer timer)))))
+  (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
+#+end_src
 
 ** Cycle through narrowing keys
 
-   You may want to cycle through all the narrowing keys with convenient left and
-   right key bindings. See issue [[https://github.com/minad/consult/issues/337][#337]] for more context. Note that Vertico
-   provides the commands =vertico-next-group= and =vertico-previous-group= which
-   allows to cycle through the groups. The Vertico group cycling is an
-   alternative to the commands described here.
+You may want to cycle through all the narrowing keys with convenient left and
+right key bindings. See issue [[https://github.com/minad/consult/issues/337][#337]] for more context. Note that Vertico
+provides the commands =vertico-next-group= and =vertico-previous-group= which
+allows to cycle through the groups. The Vertico group cycling is an
+alternative to the commands described here.
 
-   #+begin_src emacs-lisp
-     (define-key consult-narrow-map [C-left] #'consult-narrow-cycle-backward)
-     (define-key consult-narrow-map [C-right] #'consult-narrow-cycle-forward)
+#+begin_src emacs-lisp
+  (define-key consult-narrow-map [C-left] #'consult-narrow-cycle-backward)
+  (define-key consult-narrow-map [C-right] #'consult-narrow-cycle-forward)
 
-     (defun consult-narrow-cycle-backward ()
-       "Cycle backward through the narrowing keys."
-       (interactive)
-       (when consult--narrow-keys
-         (consult-narrow
-          (if consult--narrow
-              (let ((idx (seq-position consult--narrow-keys
-                                       (assq consult--narrow consult--narrow-keys))))
-                (unless (eq idx 0)
-                  (car (nth (1- idx) consult--narrow-keys))))
-            (caar (last consult--narrow-keys))))))
+  (defun consult-narrow-cycle-backward ()
+    "Cycle backward through the narrowing keys."
+    (interactive)
+    (when consult--narrow-keys
+      (consult-narrow
+       (if consult--narrow
+           (let ((idx (seq-position consult--narrow-keys
+                                    (assq consult--narrow consult--narrow-keys))))
+             (unless (eq idx 0)
+               (car (nth (1- idx) consult--narrow-keys))))
+         (caar (last consult--narrow-keys))))))
 
-     (defun consult-narrow-cycle-forward ()
-       "Cycle forward through the narrowing keys."
-       (interactive)
-       (when consult--narrow-keys
-         (consult-narrow
-          (if consult--narrow
-              (let ((idx (seq-position consult--narrow-keys
-                                       (assq consult--narrow consult--narrow-keys))))
-                (unless (eq idx (1- (length consult--narrow-keys)))
-                  (car (nth (1+ idx) consult--narrow-keys))))
-            (caar consult--narrow-keys)))))
-   #+end_src
+  (defun consult-narrow-cycle-forward ()
+    "Cycle forward through the narrowing keys."
+    (interactive)
+    (when consult--narrow-keys
+      (consult-narrow
+       (if consult--narrow
+           (let ((idx (seq-position consult--narrow-keys
+                                    (assq consult--narrow consult--narrow-keys))))
+             (unless (eq idx (1- (length consult--narrow-keys)))
+               (car (nth (1+ idx) consult--narrow-keys))))
+         (caar consult--narrow-keys)))))
+#+end_src
 
 ** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
 
-   Unfortunately $ does not work out of the box with ~consult-buffer~ and
-   ~consult-line~ since these commands add disambiguation suffixes to the
-   candidate strings. The problem can be fixed by adjusting the filter regular expressions
-   accordingly. See
-   [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]]
-   for more context.
+Unfortunately $ does not work out of the box with ~consult-buffer~ and
+~consult-line~ since these commands add disambiguation suffixes to the
+candidate strings. The problem can be fixed by adjusting the filter regular expressions
+accordingly. See
+[[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]]
+for more context.
 
-   #+begin_src emacs-lisp
-     (defun fix-dollar (args)
-       (if (string-suffix-p "$" (car args))
-           (list (concat (substring (car args) 0 -1) "[\x200000-\x300000]*$"))
-         args))
-     (advice-add #'orderless-regexp :filter-args #'fix-dollar)
-     (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
-   #+end_src
+#+begin_src emacs-lisp
+  (defun fix-dollar (args)
+    (if (string-suffix-p "$" (car args))
+        (list (concat (substring (car args) 0 -1) "[\x200000-\x300000]*$"))
+      args))
+  (advice-add #'orderless-regexp :filter-args #'fix-dollar)
+  (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
+#+end_src
 
-   *I recommend to use the Orderless style dispatchers for a more robust solution. See the next section for a sophisticated Orderless configuration.*
+*I recommend to use the Orderless style dispatchers for a more robust solution. See the next section for a sophisticated Orderless configuration.*
 
 ** @minad's orderless configuration
 
-   #+begin_src emacs-lisp
-     (use-package orderless
-       :demand t
-       :config
-       (defvar +orderless-dispatch-alist
-         '((?% . char-fold-to-regexp)
-           (?! . orderless-without-literal)
-           (?`. orderless-initialism)
-           (?= . orderless-literal)
-           (?~ . orderless-flex)))
+#+begin_src emacs-lisp
+  (use-package orderless
+    :demand t
+    :config
+    (defvar +orderless-dispatch-alist
+      '((?% . char-fold-to-regexp)
+        (?! . orderless-without-literal)
+        (?`. orderless-initialism)
+        (?= . orderless-literal)
+        (?~ . orderless-flex)))
 
-       ;; Recognizes the following patterns:
-       ;; * ~flex flex~
-       ;; * =literal literal=
-       ;; * %char-fold char-fold%
-       ;; * `initialism initialism`
-       ;; * !without-literal without-literal!
-       ;; * .ext (file extension)
-       ;; * regexp$ (regexp matching at end)
-       (defun +orderless-dispatch (pattern index _total)
-         (cond
-          ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
-          ((string-suffix-p "$" pattern)
-           `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x200000-\x300000]*$")))
-          ;; File extensions
-          ((and
-            ;; Completing filename or eshell
-            (or minibuffer-completing-file-name
-                (derived-mode-p 'eshell-mode))
-            ;; File extension
-            (string-match-p "\\`\\.." pattern))
-           `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x200000-\x300000]*$")))
-          ;; Ignore single !
-          ((string= "!" pattern) `(orderless-literal . ""))
-          ;; Prefix and suffix
-          ((if-let (x (assq (aref pattern 0) +orderless-dispatch-alist))
-               (cons (cdr x) (substring pattern 1))
-             (when-let (x (assq (aref pattern (1- (length pattern))) +orderless-dispatch-alist))
-               (cons (cdr x) (substring pattern 0 -1)))))))
+    ;; Recognizes the following patterns:
+    ;; * ~flex flex~
+    ;; * =literal literal=
+    ;; * %char-fold char-fold%
+    ;; * `initialism initialism`
+    ;; * !without-literal without-literal!
+    ;; * .ext (file extension)
+    ;; * regexp$ (regexp matching at end)
+    (defun +orderless-dispatch (pattern index _total)
+      (cond
+       ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
+       ((string-suffix-p "$" pattern)
+        `(orderless-regexp . ,(concat (substring pattern 0 -1) "[\x200000-\x300000]*$")))
+       ;; File extensions
+       ((and
+         ;; Completing filename or eshell
+         (or minibuffer-completing-file-name
+             (derived-mode-p 'eshell-mode))
+         ;; File extension
+         (string-match-p "\\`\\.." pattern))
+        `(orderless-regexp . ,(concat "\\." (substring pattern 1) "[\x200000-\x300000]*$")))
+       ;; Ignore single !
+       ((string= "!" pattern) `(orderless-literal . ""))
+       ;; Prefix and suffix
+       ((if-let (x (assq (aref pattern 0) +orderless-dispatch-alist))
+            (cons (cdr x) (substring pattern 1))
+          (when-let (x (assq (aref pattern (1- (length pattern))) +orderless-dispatch-alist))
+            (cons (cdr x) (substring pattern 0 -1)))))))
 
-       ;; Define orderless style with initialism by default
-       (orderless-define-completion-style +orderless-with-initialism
-         (orderless-matching-styles '(orderless-initialism orderless-literal orderless-regexp)))
+    ;; Define orderless style with initialism by default
+    (orderless-define-completion-style +orderless-with-initialism
+      (orderless-matching-styles '(orderless-initialism orderless-literal orderless-regexp)))
 
-       ;; You may want to combine the `orderless` style with `substring` and/or `basic`.
-       ;; There are many details to consider, but the following configurations all work well.
-       ;; Personally I (@minad) use option 3 currently. Also note that you may want to configure
-       ;; special styles for special completion categories, e.g., partial-completion for files.
-       ;;
-       ;; 1. (setq completion-styles '(orderless))
-       ;; This configuration results in a very coherent completion experience,
-       ;; since orderless is used always and exclusively. But it may not work
-       ;; in all scenarios. Prefix expansion with TAB is not possible.
-       ;;
-       ;; 2. (setq completion-styles '(substring orderless))
-       ;; By trying substring before orderless, TAB expansion is possible.
-       ;; The downside is that you can observe the switch from substring to orderless
-       ;; during completion, less coherent.
-       ;;
-       ;; 3. (setq completion-styles '(orderless basic))
-       ;; Certain dynamic completion tables (completion-table-dynamic)
-       ;; do not work properly with orderless. One can add basic as a fallback.
-       ;; Basic will only be used when orderless fails, which happens only for
-       ;; these special tables.
-       ;;
-       ;; 4. (setq completion-styles '(substring orderless basic))
-       ;; Combine substring, orderless and basic.
-       ;;
-       (setq completion-styles '(orderless basic)
-             completion-category-defaults nil
-             ;;; Enable partial-completion for files.
-             ;;; Either give orderless precedence or partial-completion.
-             ;;; Note that completion-category-overrides is not really an override,
-             ;;; but rather prepended to the default completion-styles.
-             ;; completion-category-overrides '((file (styles orderless partial-completion))) ;; orderless is tried first
-             completion-category-overrides '((file (styles partial-completion)) ;; partial-completion is tried first
-                                             ;; enable initialism by default for symbols
-                                             (command (styles +orderless-with-initialism))
-                                             (variable (styles +orderless-with-initialism))
-                                             (symbol (styles +orderless-with-initialism)))
-             orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
-             orderless-style-dispatchers '(+orderless-dispatch)))
-   #+end_src
+    ;; You may want to combine the `orderless` style with `substring` and/or `basic`.
+    ;; There are many details to consider, but the following configurations all work well.
+    ;; Personally I (@minad) use option 3 currently. Also note that you may want to configure
+    ;; special styles for special completion categories, e.g., partial-completion for files.
+    ;;
+    ;; 1. (setq completion-styles '(orderless))
+    ;; This configuration results in a very coherent completion experience,
+    ;; since orderless is used always and exclusively. But it may not work
+    ;; in all scenarios. Prefix expansion with TAB is not possible.
+    ;;
+    ;; 2. (setq completion-styles '(substring orderless))
+    ;; By trying substring before orderless, TAB expansion is possible.
+    ;; The downside is that you can observe the switch from substring to orderless
+    ;; during completion, less coherent.
+    ;;
+    ;; 3. (setq completion-styles '(orderless basic))
+    ;; Certain dynamic completion tables (completion-table-dynamic)
+    ;; do not work properly with orderless. One can add basic as a fallback.
+    ;; Basic will only be used when orderless fails, which happens only for
+    ;; these special tables.
+    ;;
+    ;; 4. (setq completion-styles '(substring orderless basic))
+    ;; Combine substring, orderless and basic.
+    ;;
+    (setq completion-styles '(orderless basic)
+          completion-category-defaults nil
+          ;;; Enable partial-completion for files.
+          ;;; Either give orderless precedence or partial-completion.
+          ;;; Note that completion-category-overrides is not really an override,
+          ;;; but rather prepended to the default completion-styles.
+          ;; completion-category-overrides '((file (styles orderless partial-completion))) ;; orderless is tried first
+          completion-category-overrides '((file (styles partial-completion)) ;; partial-completion is tried first
+                                          ;; enable initialism by default for symbols
+                                          (command (styles +orderless-with-initialism))
+                                          (variable (styles +orderless-with-initialism))
+                                          (symbol (styles +orderless-with-initialism)))
+          orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
+          orderless-style-dispatchers '(+orderless-dispatch)))
+#+end_src
 
 ** Convenient keys for ~consult-completing-read-multiple~
 
-   You can bind rebind some keys to make ~consult-completing-read-multiple~ more
-   convenient. See [[https://github.com/minad/consult/issues/353][#353]] for the discussion.
+You can bind rebind some keys to make ~consult-completing-read-multiple~ more
+convenient. See [[https://github.com/minad/consult/issues/353][#353]] for the discussion.
 
-   #+begin_src emacs-lisp
-     (define-key consult-crm-map "\r" #'+vertico-crm-exit)
-     (define-key consult-crm-map "\t" #'vertico-exit)
-     (defun +vertico-crm-exit ()
-       (interactive)
-       (run-at-time 0 nil #'vertico-exit)
-       (funcall #'vertico-exit))
-   #+end_src
+#+begin_src emacs-lisp
+  (define-key consult-crm-map "\r" #'+vertico-crm-exit)
+  (define-key consult-crm-map "\t" #'vertico-exit)
+  (defun +vertico-crm-exit ()
+    (interactive)
+    (run-at-time 0 nil #'vertico-exit)
+    (funcall #'vertico-exit))
+#+end_src
 
 ** Use ~Orderless~ as pattern compiler for ~consult-grep/ripgrep/find~
 
-   ~consult-ripgrep~ and the other commands use Emacs regular expressions by
-   default, which are translated to the PCRE/ERE regular expression syntax. It
-   is possible to plug-in Orderless as pattern compiler. See issue [[https://github.com/minad/consult/issues/380][#380]] and [[https://github.com/minad/consult/issues/381][#381]]
-   for more information.
+~consult-ripgrep~ and the other commands use Emacs regular expressions by
+default, which are translated to the PCRE/ERE regular expression syntax. It
+is possible to plug-in Orderless as pattern compiler. See issue [[https://github.com/minad/consult/issues/380][#380]] and [[https://github.com/minad/consult/issues/381][#381]]
+for more information.
 
-   #+begin_src emacs-lisp
-     (defun consult--orderless-regexp-compiler (input type &rest _config)
-       (setq input (orderless-pattern-compiler input))
-       (cons
-        (mapcar (lambda (r) (consult--convert-regexp r type)) input)
-        (lambda (str) (orderless--highlight input str))))
+#+begin_src emacs-lisp
+  (defun consult--orderless-regexp-compiler (input type &rest _config)
+    (setq input (orderless-pattern-compiler input))
+    (cons
+     (mapcar (lambda (r) (consult--convert-regexp r type)) input)
+     (lambda (str) (orderless--highlight input str))))
 
-     ;; OPTION 1: Activate globally for all consult-grep/ripgrep/find/...
-     ;; (setq consult--regexp-compiler #'consult--orderless-regexp-compiler)
+  ;; OPTION 1: Activate globally for all consult-grep/ripgrep/find/...
+  ;; (setq consult--regexp-compiler #'consult--orderless-regexp-compiler)
 
-     ;; OPTION 2: Activate only for some commands, e.g., consult-ripgrep!
-     (defun consult--with-orderless (&rest args)
-       (minibuffer-with-setup-hook
-           (lambda ()
-             (setq-local consult--regexp-compiler #'consult--orderless-regexp-compiler))
-         (apply args)))
-     (advice-add #'consult-ripgrep :around #'consult--with-orderless)
-   #+end_src
+  ;; OPTION 2: Activate only for some commands, e.g., consult-ripgrep!
+  (defun consult--with-orderless (&rest args)
+    (minibuffer-with-setup-hook
+        (lambda ()
+          (setq-local consult--regexp-compiler #'consult--orderless-regexp-compiler))
+      (apply args)))
+  (advice-add #'consult-ripgrep :around #'consult--with-orderless)
+#+end_src
 
 ** Make ~consult-imenu~ ignore group titles when searching with orderless
 
@@ -460,319 +460,318 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
    ))
 #+end_src
 
-
 * Consult Buffer Sources
 ** Org Buffers
 
-   If you use Org, you can simulate =org-switchb= defining a source containing only
-   your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
+If you use Org, you can simulate =org-switchb= defining a source containing only
+your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
 
-   #+begin_src elisp
-     (autoload 'org-buffer-list "org")
-     (defvar org-buffer-source
-       `(:name     "Org"
-                   :narrow   ?o
-                   :category buffer
-                   :state    ,#'consult--buffer-state
-                   :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list)))))
-   #+end_src
+#+begin_src elisp
+  (autoload 'org-buffer-list "org")
+  (defvar org-buffer-source
+    `(:name     "Org"
+                :narrow   ?o
+                :category buffer
+                :state    ,#'consult--buffer-state
+                :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list)))))
+#+end_src
 
 ** ERC Buffers
 
-   ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
+ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
 
-   #+begin_src elisp
-     (autoload 'erc-buffer-list "erc")
+#+begin_src elisp
+  (autoload 'erc-buffer-list "erc")
 
-     (defvar erc-buffer-source
-       `(:name     "ERC"
-                   :hidden   t
-                   :narrow   ?e
-                   :category buffer
-                   :state    ,#'consult--buffer-state
-                   :items    ,(lambda () (mapcar #'buffer-name (erc-buffer-list)))))
+  (defvar erc-buffer-source
+    `(:name     "ERC"
+                :hidden   t
+                :narrow   ?e
+                :category buffer
+                :state    ,#'consult--buffer-state
+                :items    ,(lambda () (mapcar #'buffer-name (erc-buffer-list)))))
 
-     (add-to-list 'consult-buffer-sources 'erc-buffer-source 'append)
-   #+end_src
+  (add-to-list 'consult-buffer-sources 'erc-buffer-source 'append)
+#+end_src
 
-   If like me you have a dedicated tab for ERC using the built-in tab-bar-mode
-   (starting 27.1), you can use this function to have initial narrowing under
-   the "ERC" tab solely, so as to display the ERC related candidates ([[https://github.com/minad/consult/issues/290][#290]]).
+If like me you have a dedicated tab for ERC using the built-in tab-bar-mode
+(starting 27.1), you can use this function to have initial narrowing under
+the "ERC" tab solely, so as to display the ERC related candidates ([[https://github.com/minad/consult/issues/290][#290]]).
 
-   #+begin_src elisp
-     (defun consult-initial-narrow ()
-       (when (and (eq this-command #'consult-buffer)
-                  (string-equal "ERC" (alist-get 'name (alist-get 'current-tab (tab-bar-tabs)))))
-         (setq unread-command-events (append unread-command-events (list ?e 32)))))
+#+begin_src elisp
+  (defun consult-initial-narrow ()
+    (when (and (eq this-command #'consult-buffer)
+               (string-equal "ERC" (alist-get 'name (alist-get 'current-tab (tab-bar-tabs)))))
+      (setq unread-command-events (append unread-command-events (list ?e 32)))))
 
-     (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
-   #+end_src
+  (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
+#+end_src
 
 ** Circe Buffers
 
-   Circe is an alternative IRC client. Similar to ERC, Consult buffer sources
-   can be defined. Because of the way that ~circe~ separates chat and server
-   buffers, the ~:items~ function is a bit more involved:
+Circe is an alternative IRC client. Similar to ERC, Consult buffer sources
+can be defined. Because of the way that ~circe~ separates chat and server
+buffers, the ~:items~ function is a bit more involved:
 
-   #+begin_src elisp
-     (require 'cl-lib)
-     (autoload 'circe-server-buffers "circe")
-     (autoload 'circe-server-chat-buffers "circe")
+#+begin_src elisp
+  (require 'cl-lib)
+  (autoload 'circe-server-buffers "circe")
+  (autoload 'circe-server-chat-buffers "circe")
 
-     (defun circe-all-buffers ()
-       (cl-loop with servers = (circe-server-buffers)
-                for server in servers
-                collect server
-                nconc
-                (with-current-buffer server
-                  (cl-loop for buf in (circe-server-chat-buffers)
-                           collect buf))))
+  (defun circe-all-buffers ()
+    (cl-loop with servers = (circe-server-buffers)
+             for server in servers
+             collect server
+             nconc
+             (with-current-buffer server
+               (cl-loop for buf in (circe-server-chat-buffers)
+                        collect buf))))
 
-     (defvar circe-buffer-source
-       `(:name     "circe"
-                   :hidden   t
-                   :narrow   ?c
-                   :category buffer
-                   :state    ,#'consult--buffer-state
-                   :items    ,(lambda () (mapcar #'buffer-name (circe-all-buffers)))))
+  (defvar circe-buffer-source
+    `(:name     "circe"
+                :hidden   t
+                :narrow   ?c
+                :category buffer
+                :state    ,#'consult--buffer-state
+                :items    ,(lambda () (mapcar #'buffer-name (circe-all-buffers)))))
 
-     (add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
-   #+end_src
+  (add-to-list 'consult-buffer-sources 'circe-buffer-source 'append)
+#+end_src
 
 ** Eww Bookmarks
 
-   Eww does not make use of the standard Emacs bookmark infrastructure.
-   Hopefully standard Emacs bookmark support will be added to Eww at some point.
-   For now Eww bookmarks can be integrated with Consult as follows. See
-   discussion in [[https://github.com/minad/consult/issues/347][#347]].
+Eww does not make use of the standard Emacs bookmark infrastructure.
+Hopefully standard Emacs bookmark support will be added to Eww at some point.
+For now Eww bookmarks can be integrated with Consult as follows. See
+discussion in [[https://github.com/minad/consult/issues/347][#347]].
 
-   #+begin_src emacs-lisp
-     (require 'eww)
+#+begin_src emacs-lisp
+  (require 'eww)
 
-     (defvar consult--source-eww
-       (list
-        :name     "Eww"
-        :narrow   ?e
-        :action   (lambda (bm)
-                    (eww-browse-url (get-text-property 0 'url bm)))
-        :items    (lambda ()
-                    (eww-read-bookmarks)
-                    (mapcar (lambda (bm)
-                              (propertize
-                               (format "%s (%s)"
-                                       (plist-get bm :url)
-                                       (plist-get bm :title))
-                               'url (plist-get bm :url)))
-                            eww-bookmarks))))
+  (defvar consult--source-eww
+    (list
+     :name     "Eww"
+     :narrow   ?e
+     :action   (lambda (bm)
+                 (eww-browse-url (get-text-property 0 'url bm)))
+     :items    (lambda ()
+                 (eww-read-bookmarks)
+                 (mapcar (lambda (bm)
+                           (propertize
+                            (format "%s (%s)"
+                                    (plist-get bm :url)
+                                    (plist-get bm :title))
+                            'url (plist-get bm :url)))
+                         eww-bookmarks))))
 
-     (add-to-list 'consult-buffer-sources 'consult--source-eww 'append)
-   #+end_src
+  (add-to-list 'consult-buffer-sources 'consult--source-eww 'append)
+#+end_src
 
-   Independent of Consult, it is possible to add standard Emacs bookmark support
-   to Eww by providing a =bookmark-make-record-function=. See also the [[https://lists.gnu.org/archive/html/emacs-devel/2020-10/msg01651.html][discussion
-   on the emacs-devel]] mailing list.
+Independent of Consult, it is possible to add standard Emacs bookmark support
+to Eww by providing a =bookmark-make-record-function=. See also the [[https://lists.gnu.org/archive/html/emacs-devel/2020-10/msg01651.html][discussion
+on the emacs-devel]] mailing list.
 
-   #+begin_src  emacs-lisp
-     (require 'bookmark)
-     (require 'eww)
+#+begin_src  emacs-lisp
+  (require 'bookmark)
+  (require 'eww)
 
-     (defun bookmark-eww--make ()
-       "Make eww bookmark record."
-       `((filename . ,(plist-get eww-data :url))
-         (title . ,(plist-get eww-data :title))
-         (time . ,(current-time-string))
-         (handler . ,#'bookmark-eww-handler)
-         (defaults . (,(concat
-                        ;; url without the https and path
-                        (replace-regexp-in-string
-                         "/.*" ""
-                         (replace-regexp-in-string
-                          "\\`https?://" ""
-                          (plist-get eww-data :url)))
-                        " - "
-                        ;; page title
-                        (replace-regexp-in-string
-                         "\\` +\\| +\\'" ""
-                         (replace-regexp-in-string
-                          "[\n\t\r ]+" " "
-                          (plist-get eww-data :title))))))))
+  (defun bookmark-eww--make ()
+    "Make eww bookmark record."
+    `((filename . ,(plist-get eww-data :url))
+      (title . ,(plist-get eww-data :title))
+      (time . ,(current-time-string))
+      (handler . ,#'bookmark-eww-handler)
+      (defaults . (,(concat
+                     ;; url without the https and path
+                     (replace-regexp-in-string
+                      "/.*" ""
+                      (replace-regexp-in-string
+                       "\\`https?://" ""
+                       (plist-get eww-data :url)))
+                     " - "
+                     ;; page title
+                     (replace-regexp-in-string
+                      "\\` +\\| +\\'" ""
+                      (replace-regexp-in-string
+                       "[\n\t\r ]+" " "
+                       (plist-get eww-data :title))))))))
 
-     (defun bookmark-eww-handler (bm)
-       "Handler for eww bookmarks."
-       (eww-browse-url (alist-get 'filename bm)))
+  (defun bookmark-eww-handler (bm)
+    "Handler for eww bookmarks."
+    (eww-browse-url (alist-get 'filename bm)))
 
-     (defun bookmark-eww--setup ()
-       "Setup eww bookmark integration."
-       (setq-local bookmark-make-record-function #'bookmark-eww--make))
+  (defun bookmark-eww--setup ()
+    "Setup eww bookmark integration."
+    (setq-local bookmark-make-record-function #'bookmark-eww--make))
 
-     (add-hook 'eww-mode-hook #'bookmark-eww--setup)
-     (define-key eww-mode-map "b" #'bookmark-set)
-     (define-key eww-mode-map "B" #'bookmark-jump)
-     (define-key eww-mode-map (kbd "M-n") nil)
-     (define-key eww-mode-map (kbd "M-p") nil)
-   #+end_src
+  (add-hook 'eww-mode-hook #'bookmark-eww--setup)
+  (define-key eww-mode-map "b" #'bookmark-set)
+  (define-key eww-mode-map "B" #'bookmark-jump)
+  (define-key eww-mode-map (kbd "M-n") nil)
+  (define-key eww-mode-map (kbd "M-p") nil)
+#+end_src
 
 ** EXWM Buffers
 
-   To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
+To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
 
-   #+begin_src emacs-lisp
-     (defun exwm-all-buffers ()
-       (seq-filter
-        (lambda (buffer)
-          (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))
-        (buffer-list)))
+#+begin_src emacs-lisp
+  (defun exwm-all-buffers ()
+    (seq-filter
+     (lambda (buffer)
+       (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))
+     (buffer-list)))
 
-     (defvar exwm-buffer-source
-     `(:name "EXWM"
-             :hidden t
-             :narrow ?x
-             :category buffer
-             :state ,#'consult--buffer-state
-             :items ,(lambda () (mapcar #'buffer-name (exwm-all-buffers)))))
+  (defvar exwm-buffer-source
+  `(:name "EXWM"
+          :hidden t
+          :narrow ?x
+          :category buffer
+          :state ,#'consult--buffer-state
+          :items ,(lambda () (mapcar #'buffer-name (exwm-all-buffers)))))
 
-     (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
-   #+end_src
+  (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
+#+end_src
 
 
 ** Do not preview EXWM windows or Tramp buffers
 
-   This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
+This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
 
-   Consult's buffer preview functionality causes some issues when used
-   with EXWM. Because EXWM can only display an X buffer in one window
-   at a time, previewing the buffer removes it from the original
-   window. If the buffer is shown in another frame, it will also fail
-   to restore the X buffer after finishing buffer selection.
+Consult's buffer preview functionality causes some issues when used
+with EXWM. Because EXWM can only display an X buffer in one window
+at a time, previewing the buffer removes it from the original
+window. If the buffer is shown in another frame, it will also fail
+to restore the X buffer after finishing buffer selection.
 
-   To get around this, we can define a new buffer state function which
-   checks whether the buffer is an EXWM buffer before deciding whether
-   it should preview the contents or not.
+To get around this, we can define a new buffer state function which
+checks whether the buffer is an EXWM buffer before deciding whether
+it should preview the contents or not.
 
-   #+BEGIN_SRC emacs-lisp
-     (defun consult-buffer-state-no-x ()
-       "Buffer state function that doesn't preview X buffers."
-       (let ((orig-state (consult--buffer-state))
-             (filter (lambda (action cand)
-                       (if (or (eq action 'return)
-                               (let ((buffer (get-buffer cand)))
-                                 (and buffer
-                                      (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
-                           cand
-                         nil))))
-         (lambda (action cand)
-           (funcall orig-state action (funcall filter action cand)))))
+#+BEGIN_SRC emacs-lisp
+  (defun consult-buffer-state-no-x ()
+    "Buffer state function that doesn't preview X buffers."
+    (let ((orig-state (consult--buffer-state))
+          (filter (lambda (action cand)
+                    (if (or (eq action 'return)
+                            (let ((buffer (get-buffer cand)))
+                              (and buffer
+                                   (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
+                        cand
+                      nil))))
+      (lambda (action cand)
+        (funcall orig-state action (funcall filter action cand)))))
 
-     (setq consult--source-buffer
-           (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
-   #+END_SRC
+  (setq consult--source-buffer
+        (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
+#+END_SRC
 
-   This snippet defines a new ~:state~ function
-   (~consult-buffer-state-no-x~) that we then use to replace the
-   current ~:state~ function of ~consult--source-buffer~.
+This snippet defines a new ~:state~ function
+(~consult-buffer-state-no-x~) that we then use to replace the
+current ~:state~ function of ~consult--source-buffer~.
 
-   Alternatively, if you wish to keep using previews with EXWM then add the
-   following workaround to keep the minibuffer focused:
+Alternatively, if you wish to keep using previews with EXWM then add the
+following workaround to keep the minibuffer focused:
 
-   #+BEGIN_SRC emacs-lisp
-     (defun consult-exwm-preview-fix (&rest _args)
-       "Kludge to stop EXWM buffers from stealing focus during Consult previews."
-       (when (derived-mode-p 'exwm-mode)
-         (when-let ((mini (active-minibuffer-window)))
-           (select-window (active-minibuffer-window)))))
+#+BEGIN_SRC emacs-lisp
+  (defun consult-exwm-preview-fix (&rest _args)
+    "Kludge to stop EXWM buffers from stealing focus during Consult previews."
+    (when (derived-mode-p 'exwm-mode)
+      (when-let ((mini (active-minibuffer-window)))
+        (select-window (active-minibuffer-window)))))
 
-     (advice-add
-         #'consult--buffer-action :after #'consult-exwm-preview-fix)
-   #+END_SRC
+  (advice-add
+      #'consult--buffer-action :after #'consult-exwm-preview-fix)
+#+END_SRC
 
-   Similarly one can exclude Tramp buffers from preview. This helps if one
-   uses Tramp over an unstable connections where Tramp buffer switching can
-   be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
+Similarly one can exclude Tramp buffers from preview. This helps if one
+uses Tramp over an unstable connections where Tramp buffer switching can
+be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
 
-   #+BEGIN_SRC emacs-lisp
-     (defun consult-buffer-state-no-tramp ()
-       "Buffer state function that doesn't preview Tramp buffers."
-       (let ((orig-state (consult--buffer-state))
-             (filter (lambda (action cand)
-                       (if (or (eq action 'return)
-                               (let ((buffer (get-buffer cand)))
-                                 (and buffer
-                                      (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
-                           cand
-                         nil))))
-         (lambda (action cand)
-           (funcall orig-state action (funcall filter action cand)))))
+#+BEGIN_SRC emacs-lisp
+  (defun consult-buffer-state-no-tramp ()
+    "Buffer state function that doesn't preview Tramp buffers."
+    (let ((orig-state (consult--buffer-state))
+          (filter (lambda (action cand)
+                    (if (or (eq action 'return)
+                            (let ((buffer (get-buffer cand)))
+                              (and buffer
+                                   (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
+                        cand
+                      nil))))
+      (lambda (action cand)
+        (funcall orig-state action (funcall filter action cand)))))
 
-     (setq consult--source-buffer
-           (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
-   #+END_SRC
+  (setq consult--source-buffer
+        (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
+#+END_SRC
 
 ** Bufler
-   Add a consult-buffer source to group buffers from the current [[https://github.com/alphapapa/bufler.el][bufler]] workspace.
+Add a consult-buffer source to group buffers from the current [[https://github.com/alphapapa/bufler.el][bufler]] workspace.
 
-   #+begin_src emacs-lisp
-     (defvar consult--bufler-workspace+
-       `(:name "Workspace"
-         :narrow ?w
-         :category buffer
-         :face consult-buffer
-         :history  buffer-name-history
-         :state    ,#'consult--buffer-state
-         :enabled  ,(lambda () (frame-parameter nil 'bufler-workspace-path))
-         :items
-         ,(lambda ()
-            (let ((bufler-vc-state nil))
-              (mapcar #'buffer-name
-                      (mapcar #'cdr
-                              (bufler-buffer-alist-at
-                               (frame-parameter nil 'bufler-workspace-path)
-                               :filter-fns bufler-filter-buffer-fns))))))
-       "Bufler workspace buffers source for `consult-buffer'.")
+#+begin_src emacs-lisp
+  (defvar consult--bufler-workspace+
+    `(:name "Workspace"
+      :narrow ?w
+      :category buffer
+      :face consult-buffer
+      :history  buffer-name-history
+      :state    ,#'consult--buffer-state
+      :enabled  ,(lambda () (frame-parameter nil 'bufler-workspace-path))
+      :items
+      ,(lambda ()
+         (let ((bufler-vc-state nil))
+           (mapcar #'buffer-name
+                   (mapcar #'cdr
+                           (bufler-buffer-alist-at
+                            (frame-parameter nil 'bufler-workspace-path)
+                            :filter-fns bufler-filter-buffer-fns))))))
+    "Bufler workspace buffers source for `consult-buffer'.")
 
-     (with-eval-after-load 'consult
-       (push #'consult--bufler-workspace+ consult-buffer-sources))
-   #+end_src
+  (with-eval-after-load 'consult
+    (push #'consult--bufler-workspace+ consult-buffer-sources))
+#+end_src
 
 ** Dogears
 
-   Dogears source for Consult. See [[https://github.com/minad/consult/issues/430][#430]].
+Dogears source for Consult. See [[https://github.com/minad/consult/issues/430][#430]].
 
-   #+begin_src emacs-lisp
-     (defvar consult--source-dogears
-       (list :name     "Dogears"
-             :narrow   ?d
-             :category 'dogears
-             :items    (lambda ()
-                         (mapcar
-                          (lambda (place)
-                            (propertize (dogears--format-record place)
-                                        'consult--candidate place))
-                          dogears-list))
-             :action   (lambda (cand)
-                         (dogears-go (get-text-property 0 'consult--candidate cand)))))
+ #+begin_src emacs-lisp
+   (defvar consult--source-dogears
+     (list :name     "Dogears"
+           :narrow   ?d
+           :category 'dogears
+           :items    (lambda ()
+                       (mapcar
+                        (lambda (place)
+                          (propertize (dogears--format-record place)
+                                      'consult--candidate place))
+                        dogears-list))
+           :action   (lambda (cand)
+                       (dogears-go (get-text-property 0 'consult--candidate cand)))))
 
-     (defun consult-dogears ()
-       (interactive)
-       (consult--multi '(consult--source-dogears)))
-  #+end_src
+   (defun consult-dogears ()
+     (interactive)
+     (consult--multi '(consult--source-dogears)))
+#+end_src
 
 ** Perspective
 
-   Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-el]]. This would hide the default ~consult--source-buffer~, and show the list of perspective buffers on the top
+Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-el]]. This would hide the default ~consult--source-buffer~, and show the list of perspective buffers on the top
 
-   #+begin_src emacs-lisp     (consult-customize consult--source-buffer :hidden t :default nil)
-     (consult-customize consult--source-buffer :hidden t :default nil)
+#+begin_src emacs-lisp     (consult-customize consult--source-buffer :hidden t :default nil)
+  (consult-customize consult--source-buffer :hidden t :default nil)
 
-     (defvar consult--source-perspective
-       (list :name     "Perspective"
-             :narrow   ?s
-             :category 'buffer
-             :state    #'consult--buffer-state
-             :default  t
-             :items    #'persp-get-buffer-names))
+  (defvar consult--source-perspective
+    (list :name     "Perspective"
+          :narrow   ?s
+          :category 'buffer
+          :state    #'consult--buffer-state
+          :default  t
+          :items    #'persp-get-buffer-names))
 
-     (push consult--source-perspective consult-buffer-sources)
-   #+end_src
+  (push consult--source-perspective consult-buffer-sources)
+#+end_src
 
 ** File register source
 
@@ -864,361 +863,361 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
 ** Start ~consult-line~ search with symbol at point
 
-   The symbol at point can be passed as initial argument to consult-line.
+The symbol at point can be passed as initial argument to consult-line.
 
-   #+begin_src elisp
-     (defun consult-line-symbol-at-point ()
-       (interactive)
-       (consult-line (thing-at-point 'symbol)))
-   #+end_src
+#+begin_src elisp
+  (defun consult-line-symbol-at-point ()
+    (interactive)
+    (consult-line (thing-at-point 'symbol)))
+#+end_src
 
 ** Start ~consult-ripgrep~ search with active region
 
-   Conditionally use the active region as the =initial= parameter value for ~consult-ripgrep~.
+Conditionally use the active region as the =initial= parameter value for ~consult-ripgrep~.
 
-   #+begin_src elisp
-     (defun wrapper/consult-ripgrep (consult-fn &optional dir given-initial)
-       "Advising function around CONSULT-FN.
+#+begin_src elisp
+  (defun wrapper/consult-ripgrep (consult-fn &optional dir given-initial)
+    "Advising function around CONSULT-FN.
 
-     DIR and GIVEN-INITIAL match the method signature of `consult-wrapper'."
-       (interactive)
-       (let ((initial (list (or given-initial
-                       (when (use-region-p)
-                         (buffer-substring (region-beginning) (region-end)))))))
-         (apply consult-fn dir initial)))
-   #+end_src
+  DIR and GIVEN-INITIAL match the method signature of `consult-wrapper'."
+    (interactive)
+    (let ((initial (list (or given-initial
+                    (when (use-region-p)
+                      (buffer-substring (region-beginning) (region-end)))))))
+      (apply consult-fn dir initial)))
+#+end_src
 
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
 
-   If ~consult-line~ is slow in large buffers, this may be useful. Without
-   native compilation, I can increase the limit significantly. With native
-   compilation, ~consult-line~ is near instant in my largest org file already.
+If ~consult-line~ is slow in large buffers, this may be useful. Without
+native compilation, I can increase the limit significantly. With native
+compilation, ~consult-line~ is near instant in my largest org file already.
 
-   #+begin_src elisp
-     (defcustom my-consult-ripgrep-or-line-limit 300000
-       "Buffer size threshold for `my-consult-ripgrep-or-line'.
-     When the number of characters in a buffer exceeds this threshold,
-     `consult-ripgrep' will be used instead of `consult-line'."
-       :type 'integer)
+#+begin_src elisp
+  (defcustom my-consult-ripgrep-or-line-limit 300000
+    "Buffer size threshold for `my-consult-ripgrep-or-line'.
+  When the number of characters in a buffer exceeds this threshold,
+  `consult-ripgrep' will be used instead of `consult-line'."
+    :type 'integer)
 
-     (defun my-consult-ripgrep-or-line ()
-       "Call `consult-line' for small buffers or `consult-ripgrep' for large files."
-       (interactive)
-       (if (or (not buffer-file-name)
-               (buffer-narrowed-p)
-               (ignore-errors
-                 (file-remote-p buffer-file-name))
-               (jka-compr-get-compression-info buffer-file-name)
-               (<= (buffer-size)
-                   (/ my-consult-ripgrep-or-line-limit
-                      (if (eq major-mode 'org-mode) 4 1))))
-           (consult-line)
-         (when (file-writable-p buffer-file-name)
-           (save-buffer))
-         (let ((consult-ripgrep-command
-                (concat "rg "
-                        "--null "
-                        "--line-buffered "
-                        "--color=ansi "
-                        "--max-columns=250 "
-                        "--no-heading "
-                        "--line-number "
-                        ;; adding these to default
-                        "--smart-case "
-                        "--hidden "
-                        "--max-columns-preview "
-                        ;; add back filename to get parsing to work
-                        "--with-filename "
-                        ;; defaults
-                        "-e ARG OPTS "
-                        (shell-quote-argument buffer-file-name))))
-           (consult-ripgrep))))
-   #+end_src
+  (defun my-consult-ripgrep-or-line ()
+    "Call `consult-line' for small buffers or `consult-ripgrep' for large files."
+    (interactive)
+    (if (or (not buffer-file-name)
+            (buffer-narrowed-p)
+            (ignore-errors
+              (file-remote-p buffer-file-name))
+            (jka-compr-get-compression-info buffer-file-name)
+            (<= (buffer-size)
+                (/ my-consult-ripgrep-or-line-limit
+                   (if (eq major-mode 'org-mode) 4 1))))
+        (consult-line)
+      (when (file-writable-p buffer-file-name)
+        (save-buffer))
+      (let ((consult-ripgrep-command
+             (concat "rg "
+                     "--null "
+                     "--line-buffered "
+                     "--color=ansi "
+                     "--max-columns=250 "
+                     "--no-heading "
+                     "--line-number "
+                     ;; adding these to default
+                     "--smart-case "
+                     "--hidden "
+                     "--max-columns-preview "
+                     ;; add back filename to get parsing to work
+                     "--with-filename "
+                     ;; defaults
+                     "-e ARG OPTS "
+                     (shell-quote-argument buffer-file-name))))
+        (consult-ripgrep))))
+#+end_src
 
 ** Access directories of text notes files
 
-   [[hrm-notes]] is a command to access text file notes from several directories
-   easily. It uses ~consult-multi~ and includes embark integration. It's a
-   simple deft-like command.
+[[hrm-notes]] is a command to access text file notes from several directories
+easily. It uses ~consult-multi~ and includes embark integration. It's a
+simple deft-like command.
 
 ** Using =find= in the minibuffer
 
-   The following command, meant to be called in the minibuffer when it is
-   reading a file name, switches from the usual hierarchical browsing of
-   the file system to a =consult-find= session.
+The following command, meant to be called in the minibuffer when it is
+reading a file name, switches from the usual hierarchical browsing of
+the file system to a =consult-find= session.
 
-   #+begin_src emacs-lisp
-     (defun consult-find-for-minibuffer ()
-       "Search file with find, enter the result in the minibuffer."
-       (interactive)
-       (let* ((enable-recursive-minibuffers t)
-              (default-directory (file-name-directory (minibuffer-contents)))
-              (file (consult--find
-                     (replace-regexp-in-string
-                      "\\s-*[:([].*"
-                      (format " (via find in %s): " default-directory)
-                      (minibuffer-prompt))
-                     #'consult--find-builder
-                     (file-name-nondirectory (minibuffer-contents)))))
-         (delete-minibuffer-contents)
-         (insert (expand-file-name file default-directory))
-         (exit-minibuffer)))
-   #+end_src
+#+begin_src emacs-lisp
+  (defun consult-find-for-minibuffer ()
+    "Search file with find, enter the result in the minibuffer."
+    (interactive)
+    (let* ((enable-recursive-minibuffers t)
+           (default-directory (file-name-directory (minibuffer-contents)))
+           (file (consult--find
+                  (replace-regexp-in-string
+                   "\\s-*[:([].*"
+                   (format " (via find in %s): " default-directory)
+                   (minibuffer-prompt))
+                  #'consult--find-builder
+                  (file-name-nondirectory (minibuffer-contents)))))
+      (delete-minibuffer-contents)
+      (insert (expand-file-name file default-directory))
+      (exit-minibuffer)))
+#+end_src
 
-   It is convenient to add a [[#add-category-specific-minibuffer-keybindings][category-specific keybinding]]
-   to this command.
+It is convenient to add a [[#add-category-specific-minibuffer-keybindings][category-specific keybinding]]
+to this command.
 
 ** Including file recently used by other programs
 
-   If you find yourself using other programs with Emacs, it can be helpful to
-   include files used by other programs in the candidate lists of commands like
-   ~consult-recent-file~ and ~consult-buffer~. That way, you never have any
-   mental hiccups when trying to open files in Emacs that you recently opened in
-   a different program. Instead, you simply use the same interface with which
-   you are already familiar.
+If you find yourself using other programs with Emacs, it can be helpful to
+include files used by other programs in the candidate lists of commands like
+~consult-recent-file~ and ~consult-buffer~. That way, you never have any
+mental hiccups when trying to open files in Emacs that you recently opened in
+a different program. Instead, you simply use the same interface with which
+you are already familiar.
 
-   The way to access this information is generally specific to each system. _Please
-   update this section for other systems, if you find this feature useful._
+The way to access this information is generally specific to each system. _Please
+update this section for other systems, if you find this feature useful._
 
-   In Linux (or, more specifically, on systems that comply with the [[https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/][XDG
-   specification]]), these files are listed in the file =recently-used.xbel=,
-   which is found in the directory =~/.local/share= or the location described by
-   the environment variable =XDG_DATA_HOME=.
+In Linux (or, more specifically, on systems that comply with the [[https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/][XDG
+specification]]), these files are listed in the file =recently-used.xbel=,
+which is found in the directory =~/.local/share= or the location described by
+the environment variable =XDG_DATA_HOME=.
 
-   We can access the data in this file using libraries built-in with Emacs, namely
-   =url-util.el=, =dom.el=, and one of =xml.c= or =xml.el=.
+We can access the data in this file using libraries built-in with Emacs, namely
+=url-util.el=, =dom.el=, and one of =xml.c= or =xml.el=.
 
-   #+begin_src emacs-lisp
-     (require 'dom)
-     (require 'url-util)
-     (require 'xml)
+#+begin_src emacs-lisp
+  (require 'dom)
+  (require 'url-util)
+  (require 'xml)
 
-     (defun consult--xdg-recent-file-list ()
-       "Get a list of recently used files on XDG-compliant systems.
+  (defun consult--xdg-recent-file-list ()
+    "Get a list of recently used files on XDG-compliant systems.
 
-     This function extracts a list of files from the file
-     `recently-used.xbel' in the folder `xdg-data-home'.
+  This function extracts a list of files from the file
+  `recently-used.xbel' in the folder `xdg-data-home'.
 
-     For more information on this specification, see
-     https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/"
-       (let ((data-file (expand-file-name "recently-used.xbel" (xdg-data-home)))
-             (xml-parsing-func (if (libxml-available-p)
-                                   #'libxml-parse-xml-region
-                                 #'xml-parse-region)))
-         (if (file-readable-p data-file)
-             (delq nil
-                   (mapcar (lambda (bookmark-node)
-                             (when-let ((local-path (string-remove-prefix
-                                                     "file://"
-                                                     (dom-attr bookmark-node 'href))))
-                               (let ((full-file-name (decode-coding-string
-                                                      (url-unhex-string local-path)
-                                                      'utf-8)))
-                                 (when (file-exists-p full-file-name)
-                                   full-file-name))))
-                           (nreverse (dom-by-tag (with-temp-buffer
-                                                   (insert-file-contents data-file)
-                                                   (funcall xml-parsing-func
-                                                            (point-min)
-                                                            (point-max)))
-                                                 'bookmark))))
-           (message "consult: List of XDG recent files not found"))))
-   #+end_src
+  For more information on this specification, see
+  https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/"
+    (let ((data-file (expand-file-name "recently-used.xbel" (xdg-data-home)))
+          (xml-parsing-func (if (libxml-available-p)
+                                #'libxml-parse-xml-region
+                              #'xml-parse-region)))
+      (if (file-readable-p data-file)
+          (delq nil
+                (mapcar (lambda (bookmark-node)
+                          (when-let ((local-path (string-remove-prefix
+                                                  "file://"
+                                                  (dom-attr bookmark-node 'href))))
+                            (let ((full-file-name (decode-coding-string
+                                                   (url-unhex-string local-path)
+                                                   'utf-8)))
+                              (when (file-exists-p full-file-name)
+                                full-file-name))))
+                        (nreverse (dom-by-tag (with-temp-buffer
+                                                (insert-file-contents data-file)
+                                                (funcall xml-parsing-func
+                                                         (point-min)
+                                                         (point-max)))
+                                              'bookmark))))
+        (message "consult: List of XDG recent files not found"))))
+#+end_src
 
-   If using multiple systems, then it is good to wrap such a feature in a
-   dispatching function.
+If using multiple systems, then it is good to wrap such a feature in a
+dispatching function.
 
-   #+begin_src emacs-lisp
-     (require 'cl-lib)
+#+begin_src emacs-lisp
+  (require 'cl-lib)
 
-     (defun consult--recent-system-files ()
-       "Return a list of files recently used by the system."
-       (cl-case system-type
-         (gnu/linux
-          (consult--xdg-recent-file-list))
-         (t
-          (message "consult-recent-file: \"%s\" currently unsupported"
-                   system-type))))
-   #+end_src
+  (defun consult--recent-system-files ()
+    "Return a list of files recently used by the system."
+    (cl-case system-type
+      (gnu/linux
+       (consult--xdg-recent-file-list))
+      (t
+       (message "consult-recent-file: \"%s\" currently unsupported"
+                system-type))))
+#+end_src
 
-   Generally, one would want to sort these files from most recently used to least
-   recently used. A file's modification time works well for this, and isn't
-   disturbed when Emacs accesses the file.
+Generally, one would want to sort these files from most recently used to least
+recently used. A file's modification time works well for this, and isn't
+disturbed when Emacs accesses the file.
 
-   #+begin_src emacs-lisp
-     (defun consult--recent-files-sort (file-list)
-       "Sort the FILE-LIST by modification time, from most recent to least recent."
-       (thread-last
-           file-list
-         ;; Use modification time, since getting file access time seems to count as
-         ;; accessing the file, ruining future uses.
-         (mapcar (lambda (f)
-                   (cons f (file-attribute-modification-time (file-attributes f)))))
-         (seq-sort (pcase-lambda (`(,f1 . ,t1) `(,f2 . ,t2))
-                     ;; Want existing, most recent, local files first.
-                     (cond ((or (not (file-exists-p f1))
-                                (file-remote-p f1))
-                            nil)
-                           ((or (not (file-exists-p f2))
-                                (file-remote-p f2))
-                            t)
-                           (t (time-less-p t2 t1)))))
-         (mapcar #'car)))
-   #+end_src
+#+begin_src emacs-lisp
+  (defun consult--recent-files-sort (file-list)
+    "Sort the FILE-LIST by modification time, from most recent to least recent."
+    (thread-last
+        file-list
+      ;; Use modification time, since getting file access time seems to count as
+      ;; accessing the file, ruining future uses.
+      (mapcar (lambda (f)
+                (cons f (file-attribute-modification-time (file-attributes f)))))
+      (seq-sort (pcase-lambda (`(,f1 . ,t1) `(,f2 . ,t2))
+                  ;; Want existing, most recent, local files first.
+                  (cond ((or (not (file-exists-p f1))
+                             (file-remote-p f1))
+                         nil)
+                        ((or (not (file-exists-p f2))
+                             (file-remote-p f2))
+                         t)
+                        (t (time-less-p t2 t1)))))
+      (mapcar #'car)))
+#+end_src
 
-   To mix these candidates with those found in the variable ~recentf-list~, we only
-   need to filter according the function ~recentf-include-p~.
+To mix these candidates with those found in the variable ~recentf-list~, we only
+need to filter according the function ~recentf-include-p~.
 
-   #+begin_src emacs-lisp
-     (defun consult--recent-files-mixed-candidates ()
-       "Return a list of files recently used by Emacs and the system.
+#+begin_src emacs-lisp
+  (defun consult--recent-files-mixed-candidates ()
+    "Return a list of files recently used by Emacs and the system.
 
-     These files are sorted by modification time, from most recent to least."
-       (thread-last
-           (consult--recent-system-files)
-         (seq-filter #'recentf-include-p)
-         (append (mapcar #'substring-no-properties recentf-list))
-         delete-dups
-         (consult--recent-files-sort)))
-   #+end_src
+  These files are sorted by modification time, from most recent to least."
+    (thread-last
+        (consult--recent-system-files)
+      (seq-filter #'recentf-include-p)
+      (append (mapcar #'substring-no-properties recentf-list))
+      delete-dups
+      (consult--recent-files-sort)))
+#+end_src
 
-   To include the mixed candidates in ~consult-recent-file~, we can slightly modify
-   its definition.
+To include the mixed candidates in ~consult-recent-file~, we can slightly modify
+its definition.
 
-   #+begin_src emacs-lisp
-     (defcustom consult-include-system-recent-files nil
-       "Whether to include files used by other programs in `consult-recent-file'."
-       :type 'boolean
-       :group 'consult)
+#+begin_src emacs-lisp
+  (defcustom consult-include-system-recent-files nil
+    "Whether to include files used by other programs in `consult-recent-file'."
+    :type 'boolean
+    :group 'consult)
 
-     ;;;###autoload
-     (defun consult-recent-file ()
-       "Find recent using `completing-read'."
-       (interactive)
-       (find-file
-        (consult--read
-         (or (mapcar #'abbreviate-file-name
-                     (if consult-include-system-recent-files
-                         (consult--recent-files-mixed-candidates)
-                       recentf-list))
-             (user-error "No recent files"))
-         :prompt "Find recent file: "
-         :sort nil
-         :require-match t
-         :category 'file
-         :state (consult--file-preview)
-         :history 'file-name-history)))
-   #+end_src
+  ;;;###autoload
+  (defun consult-recent-file ()
+    "Find recent using `completing-read'."
+    (interactive)
+    (find-file
+     (consult--read
+      (or (mapcar #'abbreviate-file-name
+                  (if consult-include-system-recent-files
+                      (consult--recent-files-mixed-candidates)
+                    recentf-list))
+          (user-error "No recent files"))
+      :prompt "Find recent file: "
+      :sort nil
+      :require-match t
+      :category 'file
+      :state (consult--file-preview)
+      :history 'file-name-history)))
+#+end_src
 
-   To include these candidates in ~consult-buffer~, we can add a source to the
-   variable ~consult-buffer-sources~.
+To include these candidates in ~consult-buffer~, we can add a source to the
+variable ~consult-buffer-sources~.
 
-   #+begin_src emacs-lisp
-     (defvar consult--source-system-file
-       `(:name     "System file"
-                   :narrow   ?F
-                   :category file
-                   :face     consult-file
-                   :history  file-name-history
-                   :action   ,#'consult--file-action
-                   :items
-                   ,(lambda ()
-                      (let ((ht (consult--buffer-file-hash)))
-                        (mapcar #'abbreviate-file-name
-                                (seq-remove (lambda (x) (gethash x ht))
-                                            (consult--recent-system-files))))))
-       "Recent system file candidate source for `consult-buffer'.")
+#+begin_src emacs-lisp
+  (defvar consult--source-system-file
+    `(:name     "System file"
+                :narrow   ?F
+                :category file
+                :face     consult-file
+                :history  file-name-history
+                :action   ,#'consult--file-action
+                :items
+                ,(lambda ()
+                   (let ((ht (consult--buffer-file-hash)))
+                     (mapcar #'abbreviate-file-name
+                             (seq-remove (lambda (x) (gethash x ht))
+                                         (consult--recent-system-files))))))
+    "Recent system file candidate source for `consult-buffer'.")
 
-     (defvar consult--source-mixed-file
-       `(:name     "File"
-                   :narrow   ?f
-                   :category file
-                   :face     consult-file
-                   :history  file-name-history
-                   :action   ,#'consult--file-action
-                   :items
-                   ,(lambda ()
-                      (let ((ht (consult--buffer-file-hash)))
-                        (mapcar #'abbreviate-file-name
-                                (seq-remove (lambda (x) (gethash x ht))
-                                            (consult--recent-files-mixed-candidates))))))
-       "File candidate source for `consult-buffer', including system files.
-     This is meant as a replacement for `consult--source-file'.")
+  (defvar consult--source-mixed-file
+    `(:name     "File"
+                :narrow   ?f
+                :category file
+                :face     consult-file
+                :history  file-name-history
+                :action   ,#'consult--file-action
+                :items
+                ,(lambda ()
+                   (let ((ht (consult--buffer-file-hash)))
+                     (mapcar #'abbreviate-file-name
+                             (seq-remove (lambda (x) (gethash x ht))
+                                         (consult--recent-files-mixed-candidates))))))
+    "File candidate source for `consult-buffer', including system files.
+  This is meant as a replacement for `consult--source-file'.")
 
-     ;; Example: using the "mixed" source in `consult-buffer':
-     (setq consult-buffer-sources
-           '( consult--source-hidden-buffer
-              consult--source-buffer
-              consult--source-mixed-file
-              consult--source-bookmark
-              consult--source-project-buffer
-              consult--source-project-file))
-   #+end_src
+  ;; Example: using the "mixed" source in `consult-buffer':
+  (setq consult-buffer-sources
+        '( consult--source-hidden-buffer
+           consult--source-buffer
+           consult--source-mixed-file
+           consult--source-bookmark
+           consult--source-project-buffer
+           consult--source-project-file))
+#+end_src
 
 ** Org clock
 
-   The following is a simple command to select and clock into an agenda
-   entry.
+The following is a simple command to select and clock into an agenda
+entry.
 
-   #+begin_src emacs-lisp
-     (defun consult-clock-in ()
-       "Clock into an Org agenda heading."
-       (interactive)
-       (save-window-excursion
-         (consult-org-agenda)
-         (org-clock-in)))
+#+begin_src emacs-lisp
+  (defun consult-clock-in ()
+    "Clock into an Org agenda heading."
+    (interactive)
+    (save-window-excursion
+      (consult-org-agenda)
+      (org-clock-in)))
 
-     (consult-customize consult-clock-in
-                        :prompt "Clock in: "
-                        :preview-key (kbd "M-."))
-   #+end_src
+  (consult-customize consult-clock-in
+                     :prompt "Clock in: "
+                     :preview-key (kbd "M-."))
+#+end_src
 
-   Below is a fancier version with the following perks, which you may
-   pick and choose:
+Below is a fancier version with the following perks, which you may
+pick and choose:
 
-   - Instead of offering agenda entries, offer headings from all files that
-     have a recent clock entry.
-   - Sort recent clock entries separately under a =*Recent*= group.
-   - With a prefix argument, resolve dangling clocks and ask for a time
-     to clock into the selected task.
+- Instead of offering agenda entries, offer headings from all files that
+  have a recent clock entry.
+- Sort recent clock entries separately under a =*Recent*= group.
+- With a prefix argument, resolve dangling clocks and ask for a time
+  to clock into the selected task.
 
-   #+begin_src emacs-lisp
-     (setq org-clock-persist t)
-     (with-eval-after-load 'org
-       (org-clock-persistence-insinuate))
+#+begin_src emacs-lisp
+  (setq org-clock-persist t)
+  (with-eval-after-load 'org
+    (org-clock-persistence-insinuate))
 
-     (defun consult-clock-in (&optional match scope resolve)
-       "Clock into an Org heading."
-       (interactive (list nil nil current-prefix-arg))
-       (require 'org-clock)
-       (org-clock-load)
-       (save-window-excursion
-         (consult-org-heading
-          match
-          (or scope
-              (thread-last org-clock-history
-                (mapcar 'marker-buffer)
-                (mapcar 'buffer-file-name)
-                (delete-dups)
-                (delq nil))
-              (user-error "No recent clocked tasks")))
-         (org-clock-in nil (when resolve
-                             (org-resolve-clocks)
-                             (org-read-date t t)))))
+  (defun consult-clock-in (&optional match scope resolve)
+    "Clock into an Org heading."
+    (interactive (list nil nil current-prefix-arg))
+    (require 'org-clock)
+    (org-clock-load)
+    (save-window-excursion
+      (consult-org-heading
+       match
+       (or scope
+           (thread-last org-clock-history
+             (mapcar 'marker-buffer)
+             (mapcar 'buffer-file-name)
+             (delete-dups)
+             (delq nil))
+           (user-error "No recent clocked tasks")))
+      (org-clock-in nil (when resolve
+                          (org-resolve-clocks)
+                          (org-read-date t t)))))
 
-     (consult-customize consult-clock-in
-                        :prompt "Clock in: "
-                        :preview-key (kbd "M-.")
-                        :group
-                        (lambda (cand transform)
-                          (let* ((marker (get-text-property 0 'consult--candidate cand))
-                                 (name (if (member marker org-clock-history)
-                                           "*Recent*"
-                                         (buffer-name (marker-buffer marker)))))
-                            (if transform (substring cand (1+ (length name))) name))))
-   #+end_src
+  (consult-customize consult-clock-in
+                     :prompt "Clock in: "
+                     :preview-key (kbd "M-.")
+                     :group
+                     (lambda (cand transform)
+                       (let* ((marker (get-text-property 0 'consult--candidate cand))
+                              (name (if (member marker org-clock-history)
+                                        "*Recent*"
+                                      (buffer-name (marker-buffer marker)))))
+                         (if transform (substring cand (1+ (length name))) name))))
+#+end_src
 
-   Note that these commands can also be used as an Embark action.
+Note that these commands can also be used as an Embark action.
 
 ** Org capture
 
