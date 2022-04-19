@@ -1278,7 +1278,7 @@ Type =C-s= to search forward and =C-r= to search backward.
 (with-eval-after-load 'consult
   (consult-customize my/consult-line-backward
                      :prompt "Go to line backward: ")
-  (consult-customize my/consult-line-backward
+  (consult-customize my/consult-line-forward
                      :prompt "Go to line forward: "))
 
 (global-set-key (kbd "C-s") 'my/consult-line-forward)
