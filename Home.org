@@ -976,6 +976,8 @@ mental hiccups when trying to open files in Emacs that you recently opened in
 a different program. Instead, you simply use the same interface with which
 you are already familiar.
 
+[I put this code into [[https://github.com/hrehfeld/consult-xdg-recent-files][consult-xdg-recent-files]], which should be installable with straight. Maybe this saves someone the maintenance.]
+
 The way to access this information is generally specific to each system. _Please
 update this section for other systems, if you find this feature useful._
 
