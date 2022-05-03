@@ -319,20 +319,6 @@ for more context.
           orderless-style-dispatchers '(+orderless-dispatch)))
 #+end_src
 
-** Convenient keys for ~consult-completing-read-multiple~
-
-You can bind rebind some keys to make ~consult-completing-read-multiple~ more
-convenient. See [[https://github.com/minad/consult/issues/353][#353]] for the discussion.
-
-#+begin_src emacs-lisp
-  (define-key consult-crm-map "\r" #'+vertico-crm-exit)
-  (define-key consult-crm-map "\t" #'vertico-exit)
-  (defun +vertico-crm-exit ()
-    (interactive)
-    (run-at-time 0 nil #'vertico-exit)
-    (funcall #'vertico-exit))
-#+end_src
-
 ** Use ~Orderless~ as pattern compiler for ~consult-grep/ripgrep/find~
 
 ~consult-ripgrep~ and the other commands use Emacs regular expressions by
