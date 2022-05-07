@@ -447,21 +447,6 @@ Advise ~vertico--update-candidates~ to select the nearest candidate if applicabl
 #+end_src
 
 * Consult Buffer Sources
-** Org Buffers
-
-If you use Org, you can simulate =org-switchb= defining a source containing only
-your Org buffers ([[https://github.com/minad/consult/issues/200][#200]]).
-
-#+begin_src elisp
-  (autoload 'org-buffer-list "org")
-  (defvar org-buffer-source
-    `(:name     "Org"
-                :narrow   ?o
-                :category buffer
-                :state    ,#'consult--buffer-state
-                :items    ,(lambda () (mapcar #'buffer-name (org-buffer-list)))))
-#+end_src
-
 ** ERC Buffers
 
 ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
