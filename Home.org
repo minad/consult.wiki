@@ -1649,7 +1649,7 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
              (fset newname `(lambda (color)
                               (insert (,sym color))
                               (pushnew! consult-colors-history color)))
-             ;; (define-key 'embark-consult-color-action-map (kbd bind) (cons desc newname))
+             ;; (define-key embark-consult-color-action-map (kbd bind) (cons desc newname))
              (map! :map embark-consult-color-action-map
                    :desc desc bind newname)))
 
@@ -1663,7 +1663,7 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
              (fset newname `(lambda (color)
                               (kill-new (,sym color))
                               (pushnew! consult-colors-history color)))
-             ;; (define-key 'embark-consult-color-action-map (kbd bind) (cons desc newname))
+             ;; (define-key embark-consult-color-action-map (kbd bind) (cons desc newname))
              (map! :map embark-consult-color-action-map
                    :desc desc bind newname)))
 
