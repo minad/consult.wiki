@@ -858,6 +858,27 @@ Conditionally use the active region as the =initial= parameter value for ~consul
       (apply consult-fn dir initial)))
 #+end_src
 
+** Restart consult-ripgrep in parent directory
+
+We can define a command to restart the current consult-ripgrep search in the parent directory. See issue https://github.com/minad/consult/issues/596 for the background.
+
+#+begin_src emacs-lisp
+(defun consult-ripgrep-up-directory ()
+  (interactive)
+  (run-at-time 0 nil #'consult-ripgrep
+               (file-name-directory (directory-file-name default-directory))
+               (ignore-errors
+                 (buffer-substring-no-properties
+                  (1+ (minibuffer-prompt-end)) (point-max))))
+  (minibuffer-quit-recursive-edit))
+
+(consult-customize
+ consult-ripgrep
+ :keymap (let ((map (make-sparse-keymap)))
+           (define-key map (kbd "M-l") #'consult-ripgrep-up-directory)
+           map))
+#+end_src
+
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
 
 If ~consult-line~ is slow in large buffers, this may be useful. Without
