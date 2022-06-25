@@ -228,7 +228,7 @@ for more context.
         (list (format "%s[%c-%c]*$"
                       (substring (car args) 0 -1)
                       consult--tofu-char
-                      (+ consult--tofu-char consult--tofu-range)))
+                      (+ consult--tofu-char consult--tofu-range -1)))
       args))
   (advice-add #'orderless-regexp :filter-args #'fix-dollar)
   (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
@@ -253,7 +253,7 @@ for more context.
       (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
           (format "[%c-%c]*$"
                   consult--tofu-char
-                  (+ consult--tofu-char consult--tofu-range))
+                  (+ consult--tofu-char consult--tofu-range -1))
         "$"))
 
     ;; Recognizes the following patterns:
