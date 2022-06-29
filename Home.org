@@ -769,6 +769,21 @@ Registers can store markers, file names, strings and more. File and marker regis
 #+end_src
 
 * Commands
+
+** Skipping directories when using `consult-find`
+
+If you find `consult-find` slow and would like to skip some directories, consider specifying the directories to skip using `consult-find-args`:
+
+```
+(setq consult-find-args "find . -not ( -wholename */.* -prune -o -name node_modules -prune )")
+```
+
+Default `consult-find-args`:
+
+```
+(setq consult-find-args "find . -not ( -wholename */.* -prune )")
+```
+
 ** Find files using fd
 
 Fd is not supported by Consult out of the box for the following reasons:
