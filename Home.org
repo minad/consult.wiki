@@ -766,6 +766,8 @@ Registers can store markers, file names, strings and more. File and marker regis
         (lambda (reg) (consult-register-format reg 'completion))
         (sort (seq-filter #'+consult--file-register-p register-alist)
               #'car-less-than-car)))))
+
+(add-to-list 'consult-buffer-sources +consult-source-file-register 'append)
 #+end_src
 
 * Commands
