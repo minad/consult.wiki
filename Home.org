@@ -881,11 +881,14 @@ We can define a command to restart the current consult-ripgrep search in the par
 #+begin_src emacs-lisp
 (defun consult-ripgrep-up-directory ()
   (interactive)
-  (run-at-time 0 nil #'consult-ripgrep
-               (file-name-directory (directory-file-name default-directory))
-               (ignore-errors
-                 (buffer-substring-no-properties
-                  (1+ (minibuffer-prompt-end)) (point-max))))
+  (let ((parent-dir (file-name-directory (directory-file-name default-directory))))
+    (when parent-dir
+        (run-at-time 0 nil
+                     #'consult-ripgrep
+                     parent-dir
+                     (ignore-errors
+                       (buffer-substring-no-properties
+                        (1+ (minibuffer-prompt-end)) (point-max))))))
   (minibuffer-quit-recursive-edit))
 
 (consult-customize
