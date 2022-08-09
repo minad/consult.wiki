@@ -898,6 +898,32 @@ We can define a command to restart the current consult-ripgrep search in the par
            map))
 #+end_src
 
+
+** Temporarily override ~consult-ripgrep-args~
+I am really not sure about the reason, maybe because the builder is called asynchronously, but
+to temporarily override ~consult-ripgrep-args~, you may need to wrap the entire ~consult--ripgrep-builder~.
+Here is an example that temporarily adds ~--no-ignore-vcs~ flag to the builder.
+Using ~advice-add~ and ~advice-remove~ to override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
+
+#+begin_src elisp
+(defun consult--ripgrep-noignore-builder (input)
+  "consult--ripgrep-builder with INPUT, but ignores .gitignore."
+  (let ((consult-ripgrep-args
+         (if (string-match-p "--no-ignore-vcs" consult-ripgrep-args)
+             consult-ripgrep-args
+           (concat
+            (substring consult-ripgrep-args 0 -1)
+            "--no-ignore-vcs ."))))
+    (consult--ripgrep-builder input)))
+
+(defun consult-ripgrep-noignore (&optional dir initial)
+  "Do consult-ripgrep with DIR and INITIAL, but without ignoring."
+  (interactive "P")
+  (consult--grep "Ripgrep"
+                 #'consult--ripgrep-noignore-builder
+                 (if dir dir t) initial))
+#+end_src
+
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
 
 If ~consult-line~ is slow in large buffers, this may be useful. Without
