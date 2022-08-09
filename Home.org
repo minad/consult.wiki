@@ -921,7 +921,8 @@ Using ~advice-add~ and ~advice-remove~ to override ~consult--ripgrep-builder~ se
   (interactive "P")
   (consult--grep "Ripgrep"
                  #'consult--ripgrep-noignore-builder
-                 (if dir dir t) initial))
+                 (if dir dir t)  ;; Here the directory prompt is called by default to avoid searching from the project root
+                 initial))
 #+end_src
 
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
