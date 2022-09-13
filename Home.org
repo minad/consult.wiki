@@ -218,11 +218,9 @@ alternative to the commands described here.
 ** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
 
 Unfortunately $ does not work out of the box with ~consult-buffer~ and
-~consult-line~ since these commands add disambiguation suffixes to the
-candidate strings. The problem can be fixed by adjusting the filter regular expressions
-accordingly. See
-[[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/]]
-for more context.
+~consult-line~ since these commands add disambiguation suffixes to the candidate
+strings. The problem can be fixed by adjusting the filter regular expressions
+accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/][this reddit post]] for more context.
 
 #+begin_src emacs-lisp
   (defun fix-dollar (args)
@@ -236,7 +234,8 @@ for more context.
   (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
 
-*I recommend to use the Orderless style dispatchers for a more robust solution. See the next section for a sophisticated Orderless configuration.*
+*I recommend to use the Orderless style dispatchers for a more robust solution.
+See the next section for a sophisticated Orderless configuration.*
 
 ** @minad's orderless configuration
 
@@ -356,12 +355,23 @@ for more information.
 
 ** Make ~consult-imenu~ ignore group titles when searching with orderless
 
-~consult-imenu~ moves the top-most imenu names to the group title via the ~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This grouping only makes sense for certain major modes, e.g., elisp where the topmost menu name corresponds to fixed imenu item categories, e.g., "Functions", "Variables", etc.
-In contrast, for ~org-mode~ using the top menu names as group titles does not make sense, since they depend on the buffer content.
+~consult-imenu~ moves the top-most imenu names to the group title via the
+~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This
+grouping only makes sense for certain major modes, e.g., elisp where the topmost
+menu name corresponds to fixed imenu item categories, e.g., "Functions",
+"Variables", etc. In contrast, for ~org-mode~ using the top menu names as group
+titles does not make sense, since they depend on the buffer content.
 
-The top most menu name is only moved visually to the group title, but the title is still included with the candidate text, and remains searchable. This means that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all functions/ and not just function names containing those letters.
+The top most menu name is only moved visually to the group title, but the title
+is still included with the candidate text, and remains searchable. This means
+that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all
+functions/ and not just function names containing those letters.
 
-If you don't want the group titles for modes configured in ~consult-imenu-config~ to be searchable, it is possible to advise orderless, such that it ignores the top most menu names/group titles when searching candidates.  The following implements this, while also allowing embark collect to visit a single imenu entry from the collect buffer.
+If you don't want the group titles for modes configured in ~consult-imenu-config~
+to be searchable, it is possible to advise orderless, such that it ignores the
+top most menu names/group titles when searching candidates. The following
+implements this, while also allowing embark collect to visit a single imenu
+entry from the collect buffer.
 
    #+begin_src emacs-lisp
 (defun my/consult-imenu-around-advice (ci-orig &rest r)
@@ -406,9 +416,13 @@ If you don't want the group titles for modes configured in ~consult-imenu-config
 
 ** Pre-select nearest heading for ~consult-org-heading~ and ~consult-outline~ using vertico
 
-When looking at an outline of the current buffer, it can be nice to see the current and surrounding headings for context and to jump to nearby headings. These pieces of code will make the nearest heading or imenu item be automatically selected when those minibuffer commands are run.
+When looking at an outline of the current buffer, it can be nice to see the
+current and surrounding headings for context and to jump to nearby headings.
+These pieces of code will make the nearest heading or imenu item be
+automatically selected when those minibuffer commands are run.
 
 First, using advice, save the current location in the buffer.
+
 #+begin_src emacs-lisp
 (defvar consult--previous-point nil
     "Location of point before entering minibuffer.
@@ -585,7 +599,8 @@ on the emacs-devel]] mailing list.
 
 ** EXWM Buffers
 
-To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add it to the list of buffer sources. It could look something like this:
+To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add
+it to the list of buffer sources. It could look something like this:
 
 #+begin_src emacs-lisp
   (defun exwm-all-buffers ()
@@ -729,7 +744,8 @@ Dogears source for Consult. See [[https://github.com/minad/consult/issues/430][#
 
 ** Perspective
 
-Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-el]]. This would hide the default ~consult--source-buffer~, and show the list of perspective buffers on the top
+Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-el]]. This would hide the default
+~consult--source-buffer~, and show the list of perspective buffers on the top
 
 #+begin_src emacs-lisp     (consult-customize consult--source-buffer :hidden t :default nil)
   (consult-customize consult--source-buffer :hidden t :default nil)
@@ -747,7 +763,8 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
 
 ** File register source
 
-Registers can store markers, file names, strings and more. File and marker registers make sense as candidates for =consult-buffer=.
+Registers can store markers, file names, strings and more. File and marker
+registers make sense as candidates for =consult-buffer=.
 
 #+begin_src emacs-lisp
 (defun +consult--file-register-p (x)
@@ -776,27 +793,32 @@ Registers can store markers, file names, strings and more. File and marker regis
 
 ** Skipping directories when using ~consult-find~
 
-If you find ~consult-find~ slow and would like to skip some directories, consider specifying the directories to skip using ~consult-find-args~:
+If you find ~consult-find~ slow and would like to skip some directories, consider
+specifying the directories to skip using ~consult-find-args~:
 
-```
-(setq consult-find-args "find . -not ( -wholename */.* -prune -o -name node_modules -prune )")
-```
+#+begin_src emacs-lisp
+  (setq consult-find-args "find . -not ( -wholename */.* -prune -o -name node_modules -prune )")
+#+end_src
 
 Default ~consult-find-args~:
 
-```
-(setq consult-find-args "find . -not ( -wholename */.* -prune )")
-```
+#+begin_src emacs-lisp
+  (setq consult-find-args "find . -not ( -wholename */.* -prune )")
+#+end_src
 
 ** Find files using fd
 
 Fd is not supported by Consult out of the box for the following reasons:
 
 1. fd is not widely available
-2. fd is available under different names dependending on the OS
+2. fd is available under different names depending on the OS
 3. fd does not support matching against multiple patterns
 
-Overall fd is designed as a weaker tool than the find of GNU findutils. See [[https://github.com/sharkdp/fd/issues/315#issuecomment-841869872][this comment]] by the author of fd. The benefits are coloring (from which we don't benefit as an Emacs frontend) and parallelisation. Parallel search is of course a strong advantage, so if fd gets support for multiple patterns consult-fd should be added to the consult package.
+Overall fd is designed as a weaker tool than the find of GNU findutils. See [[https://github.com/sharkdp/fd/issues/315#issuecomment-841869872][this
+comment]] by the author of fd. The benefits are coloring (from which we don't
+benefit as an Emacs frontend) and parallelisation. Parallel search is of course
+a strong advantage, so if fd gets support for multiple patterns consult-fd
+should be added to the consult package.
 
 See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://github.com/minad/consult/issues/156][#156]] for previous discussions.
 
@@ -828,7 +850,9 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
 ** ~consult-line-literal~ which matches only literally
 
-~consult-line~ uses the ~completion-styles~ for matching. One can write a wrapper around ~consult-line~ which adjusts the completion styles to the desired configuration.
+~consult-line~ uses the ~completion-styles~ for matching. One can write a wrapper
+around ~consult-line~ which adjusts the completion styles to the desired
+configuration.
 
 #+begin_src emacs-lisp
 ;; Use the `substring` completion style
@@ -878,7 +902,8 @@ Conditionally use the active region as the =initial= parameter value for ~consul
 
 ** Restart consult-ripgrep in parent directory
 
-We can define a command to restart the current consult-ripgrep search in the parent directory. See issue https://github.com/minad/consult/issues/596 for the background.
+We can define a command to restart the current consult-ripgrep search in the
+parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]] for the background.
 
 #+begin_src emacs-lisp
 (defun consult-ripgrep-up-directory ()
@@ -902,10 +927,12 @@ We can define a command to restart the current consult-ripgrep search in the par
 
 
 ** Temporarily override ~consult-ripgrep-args~
-I am really not sure about the reason, maybe because the builder is called asynchronously, but
-to temporarily override ~consult-ripgrep-args~, you may need to wrap the entire ~consult--ripgrep-builder~.
-Here is an example that temporarily adds ~--no-ignore-vcs~ flag to the builder.
-Using ~advice-add~ and ~advice-remove~ to override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
+
+I am really not sure about the reason, maybe because the builder is called
+asynchronously, but to temporarily override ~consult-ripgrep-args~, you may need
+to wrap the entire ~consult--ripgrep-builder~. Here is an example that temporarily
+adds ~--no-ignore-vcs~ flag to the builder. Using ~advice-add~ and ~advice-remove~ to
+override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
 
 #+begin_src elisp
 (defun consult--ripgrep-noignore-builder (input)
@@ -1011,12 +1038,13 @@ to this command.
 
 If you find yourself using other programs with Emacs, it can be helpful to
 include files used by other programs in the candidate lists of commands like
-~consult-recent-file~ and ~consult-buffer~. That way, you never have any
-mental hiccups when trying to open files in Emacs that you recently opened in
-a different program. Instead, you simply use the same interface with which
-you are already familiar.
+~consult-recent-file~ and ~consult-buffer~. That way, you never have any mental
+hiccups when trying to open files in Emacs that you recently opened in a
+different program. Instead, you simply use the same interface with which you are
+already familiar.
 
-[I put this code into [[https://github.com/hrehfeld/consult-xdg-recent-files][consult-xdg-recent-files]], which should be installable with straight. Maybe this saves someone the maintenance.]
+/I put this code into [[https://github.com/hrehfeld/consult-xdg-recent-files][consult-xdg-recent-files]], which should be installable with
+straight. Maybe this saves someone the maintenance./
 
 The way to access this information is generally specific to each system. _Please
 update this section for other systems, if you find this feature useful._
@@ -1263,11 +1291,10 @@ Note that these commands can also be used as an Embark action.
 
 ** Org capture
 
-Normally, an Org capture target specifies a fixed file or heading
-within a file as its target.  The following example shows how to
-define a capture target that first queries an agenda entry using
-=consult-org-headline=, and then places the capture directly beneath
-it.
+Normally, an Org capture target specifies a fixed file or heading within a file
+as its target. The following example shows how to define a capture target that
+first queries an agenda entry using =consult-org-headline=, and then places the
+capture directly beneath it.
 
 #+begin_src elisp
   (defun consult-org-capture-target (scope)
@@ -1288,9 +1315,8 @@ it.
                   "* TODO %?\n  %i" :prepend t)))
 #+end_src
 
-You may also wish to have a direct keybinding to this capture type,
-instead of going though the =M-x org-capture= menu.  In this case,
-use the following:
+You may also wish to have a direct keybinding to this capture type, instead of
+going though the =M-x org-capture= menu. In this case, use the following:
 
 #+begin_src elisp
   (defun consult-org-capture ()
@@ -1408,7 +1434,10 @@ This can be useful if you want to set =tab-bar-show= to =nil=
 
 ** Another approach to tab-bar completion with marginalia
 
-Due to the fact that it is almost impossible to properly complete tabs from a tab bar by their name if their names are not unique, the only thing left is to complete their indexes. This approach is an improvement on the code from the previous section. Only now we use marginalia to display the name.
+Due to the fact that it is almost impossible to properly complete tabs from a
+tab bar by their name if their names are not unique, the only thing left is to
+complete their indexes. This approach is an improvement on the code from the
+previous section. Only now we use marginalia to display the name.
 
 Here is the result
 
@@ -1601,9 +1630,9 @@ If there are more than two tabs, select tab with `+consult-tab'."
 
 ** Emacs and web colors list.
 
-Functions similar to =counsel-colors-emacs= and =counsel-colors-web=.
-
-Insert color name from the list of supported colors or, via embark actions, insert RGB or HEX values.
+Functions similar to =counsel-colors-emacs= and =counsel-colors-web=. Insert color
+name from the list of supported colors or, via embark actions, insert RGB or HEX
+values.
 
 *** Consult colors functions
 #+begin_src elisp
@@ -1692,7 +1721,8 @@ Return nil if NAME does not designate a valid color."
 
 **** Embark config
 
-Config using Doom emacs. For doomed users not using Doom, evaluate code in =(after! embark ... )= using =define-key= instead of =map!=.
+Config using Doom emacs. For doomed users not using Doom, evaluate code in
+=(after! embark ... )= using =define-key= instead of =map!=.
 
 #+begin_src elisp
 (after! embark
@@ -1741,11 +1771,16 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
 
 *** Marginalized
 
-Compatibility with Marginalized comes for free, since it already defines the category =color=, for which uses =marginalia-annotate-color=.
+Compatibility with Marginalized comes for free, since it already defines the
+category =color=, for which uses =marginalia-annotate-color=.
 
-*** Info sections and descriptions via `completing-read`
+*** Info sections and descriptions via =completing-read=
 
-This was originally at the Selectrum wiki, but there have several people asking for a similar command, so I'm also including it here. There was a PR to add something like this to Consult, but the normal Info commands work well enough in most cases. The main difference between this and `info-goto-node` is that this allows you to match on descriptions as well.
+This was originally at the Selectrum wiki, but there have several people asking
+for a similar command, so I'm also including it here. There was a PR to add
+something like this to Consult, but the normal Info commands work well enough in
+most cases. The main difference between this and =info-goto-node= is that this
+allows you to match on descriptions as well.
 
 #+BEGIN_SRC emacs-lisp
 (defvar Info-directory-list)
@@ -1936,4 +1971,3 @@ If TOP-NODE is provided, then just select from its sub-nodes."
   (interactive)
   (my-cr-info "(org)"))
 #+END_SRC
-
