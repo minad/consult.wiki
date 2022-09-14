@@ -1947,7 +1947,7 @@ If TOP-NODE is provided, then just select from its sub-nodes."
                                                                  input
                                                                  predicate)))
                                        nil
-                                       t nil 'selectrum-info-history)))
+                                       t nil 'my-cr-info-history)))
         (info (concat
                top-node
                (cdr (assoc section section-candidates-alist)))))
