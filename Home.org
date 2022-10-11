@@ -46,7 +46,6 @@ session, by writing a small command. See [[https://github.com/minad/consult/issu
       (setq consult-toggle-preview-orig consult--preview-function
             consult--preview-function #'ignore)))
 
-  ;; Bind to `vertico-map' or `selectrum-minibuffer-map'
   (define-key vertico-map (kbd "M-P") #'consult-toggle-preview)
 #+end_src
 
@@ -61,9 +60,6 @@ Vertico the following configuration can be used.
   (define-key vertico-map [S-down] #'vertico-next)
   (consult-customize consult-recent-file :preview-key '([S-up] [S-down]))
 #+end_src
-
-For Selectrum use the =selectrum-minibuffer-map= and
-=selectrum-next/previous-candidate= instead.
 
 ** Add command-local keybinding
 
