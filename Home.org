@@ -432,11 +432,11 @@ Used to preselect nearest headings and imenu items.")
 (advice-add #'consult-outline :before #'consult--set-previous-point)
 #+end_src
 
-Advise ~vertico--update-candidates~ to select the nearest candidate if applicable.
+Advise ~vertico--update~ to select the nearest candidate if applicable.
 #+begin_src emacs-lisp
-(advice-add #'vertico--update-candidates :after #'consult-vertico--update-candidates-choose)
+(advice-add #'vertico--update :after #'consult-vertico--update-choose)
 
-(defun consult-vertico--update-candidates-choose (&rest _)
+(defun consult-vertico--update-choose (&rest _)
   "Pick the nearest candidate rather than the first after updating candidates."
   (when (and consult--previous-point
              (memq current-minibuffer-command
