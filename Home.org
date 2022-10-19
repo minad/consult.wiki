@@ -712,34 +712,6 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
   (push consult--source-perspective consult-buffer-sources)
 #+end_src
 
-** File register source
-
-Registers can store markers, file names, strings and more. File and marker
-registers make sense as candidates for =consult-buffer=.
-
-#+begin_src emacs-lisp
-(defun +consult--file-register-p (x)
-  (setq x (cdr x))
-  (or (and (markerp x) (buffer-file-name (marker-buffer x)))
-      (memq (car-safe x) '(file-query file))))
-
-(defvar +consult-source-file-register
-  `(:name     "File Register"
-    :narrow   ?r
-    :category file
-    :state    ,#'consult--file-state
-    :enabled
-    ,(lambda () (seq-some #'+consult--file-register-p register-alist))
-    :items
-    ,(lambda ()
-       (mapcar
-        (lambda (reg) (consult-register-format reg 'completion))
-        (sort (seq-filter #'+consult--file-register-p register-alist)
-              #'car-less-than-car)))))
-
-(add-to-list 'consult-buffer-sources +consult-source-file-register 'append)
-#+end_src
-
 * Commands
 
 ** Skipping directories when using ~consult-find~
