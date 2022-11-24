@@ -1014,7 +1014,8 @@ We can access the data in this file using libraries built-in with Emacs, namely
                                                          (point-min)
                                                          (point-max)))
                                               'bookmark))))
-        (message "consult: List of XDG recent files not found"))))
+        (message "consult: List of XDG recent files not found")
+        '())))
 #+end_src
 
 If using multiple systems, then it is good to wrap such a feature in a
@@ -1030,7 +1031,8 @@ dispatching function.
        (consult--xdg-recent-file-list))
       (t
        (message "consult-recent-file: \"%s\" currently unsupported"
-                system-type))))
+                system-type)
+       '())))
 #+end_src
 
 Generally, one would want to sort these files from most recently used to least
