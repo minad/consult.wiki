@@ -1251,7 +1251,7 @@ going though the =M-x org-capture= menu. In this case, use the following:
 
 ** =isearch=-like backward/forward =consult-line=
 
-Type =C-s= to search forward and =C-r= to search backward. Requires the `vertico-reverse` extension to be enabled.
+Type =C-s= to search forward and =C-r= to search backward. Requires the =vertico-reverse= extension to be enabled.
 
 #+begin_src elisp
 (defun my/consult-line-forward ()
