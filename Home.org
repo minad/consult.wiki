@@ -869,7 +869,7 @@ Fd is not supported by Consult out of the box for the following reasons:
 
 Overall fd is designed as a weaker tool than the find of GNU findutils. See [[https://github.com/sharkdp/fd/issues/315#issuecomment-841869872][this
 comment]] by the author of fd. The benefits are coloring (from which we don't
-benefit as an Emacs frontend) and parallelisation. Parallel search is of course
+benefit as an Emacs frontend) and parallelism. Parallel search is of course
 a strong advantage, so if fd gets support for multiple patterns consult-fd
 should be added to the consult package.
 
@@ -939,7 +939,8 @@ The symbol at point can be passed as initial argument to consult-line.
 
 ** Start ~consult-ripgrep~ search with active region
 
-Conditionally use the active region as the =initial= parameter value for ~consult-ripgrep~.
+Conditionally use the active region as the =initial= parameter value for
+~consult-ripgrep~.
 
 #+begin_src elisp
   (defun wrapper/consult-ripgrep (consult-fn &optional dir given-initial)
@@ -953,9 +954,9 @@ Conditionally use the active region as the =initial= parameter value for ~consul
       (apply consult-fn dir initial)))
 #+end_src
 
-** Restart consult-ripgrep in parent directory
+** Restart ~consult-ripgrep~ in parent directory
 
-We can define a command to restart the current consult-ripgrep search in the
+We can define a command to restart the current ~consult-ripgrep~ search in the
 parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]] for the background.
 
 #+begin_src emacs-lisp
@@ -1486,7 +1487,6 @@ This can be useful if you want to set =tab-bar-show= to =nil=
 
 #+end_src
 
-
 ** Another approach to tab-bar completion with marginalia
 
 Due to the fact that it is almost impossible to properly complete tabs from a
@@ -1830,6 +1830,10 @@ Compatibility with Marginalized comes for free, since it already defines the
 category =color=, for which uses =marginalia-annotate-color=.
 
 *** Info sections and descriptions via =completing-read=
+
+*NOTE*: Consult comes now with the ~consult-info~ command, which provides a
+dynamically updating full text search over info pages with live preview. There
+is likely no need for the following info commands.
 
 This was originally at the Selectrum wiki, but there have several people asking
 for a similar command, so I'm also including it here. There was a PR to add
