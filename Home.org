@@ -239,14 +239,9 @@ See the next section for a sophisticated Orderless configuration.*
   (use-package orderless
     :demand t
     :config
-    (defvar +orderless-dispatch-alist
-      '((?% . char-fold-to-regexp)
-        (?! . orderless-without-literal)
-        (?`. orderless-initialism)
-        (?= . orderless-literal)
-        (?~ . orderless-flex)))
 
-    (defun +orderless--suffix-regexp ()
+    (defun +orderless--consult-suffix ()
+      "Regexp which matches the end of string with Consult tofu support."
       (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
           (format "[%c-%c]*$"
                   consult--tofu-char
@@ -254,30 +249,18 @@ See the next section for a sophisticated Orderless configuration.*
         "$"))
 
     ;; Recognizes the following patterns:
-    ;; * ~flex flex~
-    ;; * =literal literal=
-    ;; * %char-fold char-fold%
-    ;; * `initialism initialism`
-    ;; * !without-literal without-literal!
     ;; * .ext (file extension)
     ;; * regexp$ (regexp matching at end)
-    (defun +orderless-dispatch (word _index _total)
+    (defun +orderless-consult-dispatch (word _index _total)
       (cond
        ;; Ensure that $ works with Consult commands, which add disambiguation suffixes
        ((string-suffix-p "$" word)
-        `(orderless-regexp . ,(concat (substring word 0 -1) (+orderless--suffix-regexp))))
+        `(orderless-regexp . ,(concat (substring word 0 -1) (+orderless--consult-suffix))))
        ;; File extensions
        ((and (or minibuffer-completing-file-name
                  (derived-mode-p 'eshell-mode))
              (string-match-p "\\`\\.." word))
-        `(orderless-regexp . ,(concat "\\." (substring word 1) (+orderless--suffix-regexp))))
-       ;; Ignore single !
-       ((equal "!" word) `(orderless-literal . ""))
-       ;; Prefix and suffix
-       ((if-let (x (assq (aref word 0) +orderless-dispatch-alist))
-            (cons (cdr x) (substring word 1))
-          (when-let (x (assq (aref word (1- (length word))) +orderless-dispatch-alist))
-            (cons (cdr x) (substring word 0 -1)))))))
+        `(orderless-regexp . ,(concat "\\." (substring word 1) (+orderless--consult-suffix))))))
 
     ;; Define orderless style with initialism by default
     (orderless-define-completion-style +orderless-with-initialism
@@ -320,7 +303,8 @@ See the next section for a sophisticated Orderless configuration.*
                                           (variable (styles +orderless-with-initialism))
                                           (symbol (styles +orderless-with-initialism)))
           orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
-          orderless-style-dispatchers '(+orderless-dispatch)))
+          orderless-style-dispatchers (list #'+orderless-consult-dispatch
+                                            #'orderless-affix-dispatch)))
 #+end_src
 
 ** Use ~Orderless~ as pattern compiler for ~consult-grep/ripgrep/find~
