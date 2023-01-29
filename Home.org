@@ -458,6 +458,33 @@ Advise ~vertico--update~ to select the nearest candidate if applicable.
 #+end_src
 
 * Consult Buffer Sources
+** Point register source
+
+We can add a register source to ~consult-buffer~. It will show registers
+containing markers to specific places in buffers.
+
+#+begin_src emacs-lisp
+  (defun consult--point-register-p (reg)
+    "Return non-nil if REG is a point register."
+    (markerp (cdr reg)))
+
+  (defvar-keymap consult-source-point-register
+    `(:name     "Point Register"
+      :narrow   (?r . "Register")
+      :category consult-location
+      :state
+      ,(lambda ()
+         (let ((state (consult--jump-state)))
+           (lambda (action cand)
+             (funcall state action (and cand (car (consult--get-location cand)))))))
+      :enabled
+      ,(lambda () (seq-some #'consult--point-register-p register-alist))
+      :items
+      ,(lambda () (consult-register--candidates #'consult--point-register-p)))
+    "Point register source.")
+
+  (add-to-list 'consult-buffer-sources 'consult-source-point-register 'append)
+#+end_src
 ** ERC Buffers
 
 ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
@@ -570,7 +597,6 @@ it to the list of buffer sources. It could look something like this:
 
   (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
 #+end_src
-
 
 ** Do not preview EXWM windows or Tramp buffers
 
