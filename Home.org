@@ -641,10 +641,11 @@ be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
     "Buffer state function that doesn't preview Tramp buffers."
     (let ((orig-state (consult--buffer-state))
           (filter (lambda (action cand)
-                    (if (or (eq action 'return)
-                            (let ((buffer (get-buffer cand)))
-                              (and buffer
-                                   (not (file-remote-p (buffer-local-value 'default-directory buffer))))))
+                    (if (and cand
+                             (or (eq action 'return)
+                                 (let ((buffer (get-buffer cand)))
+                                   (and buffer
+                                        (not (file-remote-p (buffer-local-value 'default-directory buffer)))))))
                         cand
                       nil))))
       (lambda (action cand)
