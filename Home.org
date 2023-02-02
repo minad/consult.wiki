@@ -1687,10 +1687,10 @@ If there are more than two tabs, select tab with `+consult-tab'."
   (setq current-prefix-arg (string-to-number tab-index))
   (call-interactively #'tab-bar-rename-tab))
 
-(embark-define-keymap +embark-tab-index-map
-  "Keymap for tab-index."
-  ("k" #'+embark-tab-close)
-  ("r" #'+embark-tab-rename))
+(defvar-keymap +embark-tab-index-map
+  :doc "Keymap for tab-index."
+  "k" #'+embark-tab-close
+  "r" #'+embark-tab-rename)
 (add-to-list 'embark-keymap-alist '(tab-index . +embark-tab-index-map))
 #+end_src
 
@@ -1792,8 +1792,8 @@ Config using Doom emacs. For doomed users not using Doom, evaluate code in
 
 #+begin_src elisp
 (after! embark
-  (embark-define-keymap embark-consult-color-action-map
-    "Keymap for embark actions in the `color' category of marginalia.")
+  (defvar-keymap embark-consult-color-action-map
+    :doc "Keymap for embark actions in the `color' category of marginalia.")
 
   ;; Kill and insert versions
   (defvar embark-consult-color-functions-alist
