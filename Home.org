@@ -1306,7 +1306,7 @@ entry.
 
   (consult-customize consult-clock-in
                      :prompt "Clock in: "
-                     :preview-key (kbd "M-."))
+                     :preview-key "M-.")
 #+end_src
 
 Below is a fancier version with the following perks, which you may
@@ -1344,7 +1344,7 @@ pick and choose:
 
   (consult-customize consult-clock-in
                      :prompt "Clock in: "
-                     :preview-key (kbd "M-.")
+                     :preview-key "M-."
                      :group
                      (lambda (cand transform)
                        (let* ((marker (get-text-property 0 'consult--candidate cand))
@@ -1372,7 +1372,7 @@ capture directly beneath it.
           (lambda ()
             (let ((consult--read-config `((,this-command
                                            :prompt "Capture target: "
-                                           :preview-key ,(kbd "M-.")))))
+                                           :preview-key "M-."))))
               (set-buffer (save-window-excursion
                             (consult-org-heading nil scope)
                             (current-buffer)))))))
