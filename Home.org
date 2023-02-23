@@ -442,6 +442,7 @@ Advise ~vertico--update~ to select the nearest candidate if applicable.
 #+end_src
 
 * Consult Buffer Sources
+
 ** Point register source
 
 We can add a register source to ~consult-buffer~. It will show registers
@@ -469,6 +470,33 @@ containing markers to specific places in buffers.
 
   (add-to-list 'consult-buffer-sources 'consult-source-point-register 'append)
 #+end_src
+
+** Source for files in current directory
+
+#+begin_src emacs-lisp
+(defvar +consult-source-neighbor-file
+  `(:name     "File in current directory"
+    :narrow   ?.
+    :category file
+    :face     consult-file
+    :history  file-name-history
+    :state    ,#'consult--file-state
+    :new      ,#'consult--file-action
+    :items
+    ,(lambda ()
+       (let ((ht (consult--buffer-file-hash)) items)
+         (dolist (file (completion-pcm--filename-try-filter
+                        (directory-files "." 'full "\\`[^.]" nil 100))
+                       (nreverse items))
+           (unless (or (gethash file ht) (not (file-regular-p file)))
+             (push (file-name-nondirectory file) items))))))
+  "Neighboring file source for `consult-buffer'.")
+
+(unless (memq '+consult-source-neighbor-file consult-buffer-sources)
+  (let ((p (member 'consult--source-buffer consult-buffer-sources)))
+    (setcdr p (cons '+consult-source-neighbor-file (cdr p)))))
+#+end_src
+
 ** ERC Buffers
 
 ERC is an IRC client. You can define a source containing only ERC buffers ([[https://github.com/minad/consult/issues/290][#290]]).
