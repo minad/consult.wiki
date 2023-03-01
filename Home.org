@@ -1033,10 +1033,8 @@ override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
   (let ((consult-ripgrep-args
          (if (string-match-p "--no-ignore-vcs" consult-ripgrep-args)
              consult-ripgrep-args
-           (concat
-            (substring consult-ripgrep-args 0 -1)
-            "--no-ignore-vcs ."))))
-    (consult--ripgrep-builder input)))
+           (concat consult-ripgrep-args "--no-ignore-vcs ."))))
+    (consult--make-ripgrep-builder input)))
 
 (defun consult-ripgrep-noignore (&optional dir initial)
   "Do consult-ripgrep with DIR and INITIAL, but without ignoring."
