@@ -935,9 +935,8 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
      (defun consult-fd (&optional dir initial)
        (interactive "P")
-       (let* ((prompt-dir (consult--directory-prompt "Fd" dir))
-              (default-directory (cdr prompt-dir)))
-         (find-file (consult--find (car prompt-dir) #'consult--fd-builder initial))))
+       (pcase-let* ((`(,prompt ,paths ,dir) (consult--directory-prompt "Fd" dir)))
+         (find-file (consult--find prompt #'consult--fd-builder initial))))
    #+end_src
 
 ** ~consult-line-literal~ which matches only literally
