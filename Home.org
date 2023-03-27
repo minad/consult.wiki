@@ -990,6 +990,7 @@ Conditionally use the active region as the =initial= parameter value for
                     (when (use-region-p)
                       (buffer-substring (region-beginning) (region-end)))))))
       (apply consult-fn dir initial)))
+  (advice-add #'consult-ripgrep :around #'wrapper/consult-ripgrep)
 #+end_src
 
 ** Restart ~consult-ripgrep~ in parent directory
