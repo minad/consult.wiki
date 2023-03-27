@@ -981,16 +981,16 @@ Conditionally use the active region as the =initial= parameter value for
 ~consult-ripgrep~.
 
 #+begin_src elisp
-  (defun wrapper/consult-ripgrep (consult-fn &optional dir given-initial)
-    "Advising function around CONSULT-FN.
+(defun wrapper/consult-ripgrep (&optional dir given-initial)
+  "Pass the region to consult-ripgrep if available.
 
-  DIR and GIVEN-INITIAL match the method signature of `consult-wrapper'."
-    (interactive)
-    (let ((initial (list (or given-initial
-                    (when (use-region-p)
-                      (buffer-substring (region-beginning) (region-end)))))))
-      (apply consult-fn dir initial)))
-  (advice-add #'consult-ripgrep :around #'wrapper/consult-ripgrep)
+DIR and GIVEN-INITIAL match the method signature of `consult-wrapper'."
+  (interactive "P")
+  (let ((initial
+         (or given-initial
+             (when (use-region-p)
+               (buffer-substring-no-properties (region-beginning) (region-end))))))
+    (consult-ripgrep dir initial)))
 #+end_src
 
 ** Restart ~consult-ripgrep~ in parent directory
