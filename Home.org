@@ -935,7 +935,8 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
 
      (defun consult-fd (&optional dir initial)
        (interactive "P")
-       (pcase-let* ((`(,prompt ,paths ,dir) (consult--directory-prompt "Fd" dir)))
+       (pcase-let* ((`(,prompt ,paths ,dir) (consult--directory-prompt "Fd" dir))
+                    (default-directory dir))
          (find-file (consult--find prompt #'consult--fd-builder initial))))
    #+end_src
 
