@@ -789,7 +789,7 @@ on the use case and preferences, it may be a valid option.
 #+end_src
 
 A more polished approach, albeit more expensive, is to uniquify the candidates
-up to their first non-common path parts.
+with non-common path parts.
 
 #+begin_src emacs-lisp
 (defun my-consult--source-recentf-items-uniq ()
@@ -826,6 +826,7 @@ up to their first non-common path parts.
     ;; resolve conflicts
     (dolist (name conflicts)
       (let* ((files (mapcar (lambda (f)
+                              ;; data structure:
                               ;; (file remaining-path curr-propos)
                               (list f
                                     (file-name-directory f)
@@ -836,7 +837,7 @@ up to their first non-common path parts.
                                    (directory-file-name (cadr f))))
                                 files)))
         ;; Quick check, if there are no duplicates, we are done.
-        (if (eq (length curr-step) (length (delete-dups curr-step)))
+        (if (eq (length curr-step) (length (seq-uniq curr-step)))
             (setq resol
                   (append resol
                           (mapcar (lambda (f)
@@ -859,18 +860,26 @@ up to their first non-common path parts.
                                  (file-name-nondirectory
                                   (directory-file-name (cadr f))))
                                files)))
-                  (if (member curr-part (cdr (member curr-part curr-step)))
-                      ;; There is more than one curr-part in curr-step for
-                      ;; this candidate.
-                      (push (list (car file)
-                                  rest-path
-                                  (file-name-concat curr-part curr-propos))
-                            files-remain)
-                    ;; There is no repetition of curr-part in curr-step
-                    ;; for this candidate.
-                    (push (cons (car file)
-                                (file-name-concat curr-part curr-propos))
-                          resol))))
+                  (cond ((length= (seq-uniq curr-step) 1)
+                         ;; If all elements of curr-step are equal, we skip
+                         ;; this path part.
+                         (push (list (car file)
+                                     rest-path
+                                     curr-propos)
+                               files-remain))
+                        ((member curr-part (cdr (member curr-part curr-step)))
+                         ;; There is more than one curr-part in curr-step
+                         ;; for this candidate.
+                         (push (list (car file)
+                                     rest-path
+                                     (file-name-concat curr-part curr-propos))
+                               files-remain))
+                        (t
+                         ;; There is no repetition of curr-part in curr-step
+                         ;; for this candidate.
+                         (push (cons (car file)
+                                     (file-name-concat curr-part curr-propos))
+                               resol)))))
               (setq files files-remain))))))
     ;; apply resolved conflicts
     (let (items)
