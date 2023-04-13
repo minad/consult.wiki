@@ -657,7 +657,7 @@ following workaround to keep the minibuffer focused:
         (select-window (active-minibuffer-window)))))
 
   (advice-add
-      #'consult--buffer-action :after #'consult-exwm-preview-fix)
+      #'consult--buffer-preview :after #'consult-exwm-preview-fix)
 #+END_SRC
 
 Similarly one can exclude Tramp buffers from preview. This helps if one
