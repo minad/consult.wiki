@@ -1876,6 +1876,21 @@ Used to define their `insert' and `kill-new' versions for embark actions.")
 Compatibility with Marginalized comes for free, since it already defines the
 category =color=, for which uses =marginalia-annotate-color=.
 
+*** Use ~consult-ripgrep~ instead of ~project-find-regexp~ in ~project.el~
+
+By default, ~project-find-regexp~ uses ~grep~ and also it does not offer the convenient and beloved interface of Consult. You might want to use ~consult-ripgrep~ in place of it, when using ~project.el~.
+
+#+begin_src elisp
+(require 'keymap) ;; keymap-substitute requires emacs version 29.1?
+(require 'cl-seq)
+
+(keymap-substitute project-prefix-map #'project-find-regexp #'consult-ripgrep)
+(cl-nsubstitute-if
+  '(consult-ripgrep "Find regexp")
+  (pcase-lambda (`(,cmd _)) (eq cmd #'project-find-regexp))
+  project-switch-commands)
+#+end_src
+
 *** Info sections and descriptions via =completing-read=
 
 *NOTE*: Consult comes now with the ~consult-info~ command, which provides a
