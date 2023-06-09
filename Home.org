@@ -928,7 +928,7 @@ See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://git
      (defun consult--fd-builder (input)
        (unless consult--fd-command
          (setq consult--fd-command
-               (if (eq 0 (call-process-shell-command "fdfind"))
+               (if (eq 0 (process-file-shell-command "fdfind"))
                    "fdfind"
                  "fd")))
        (pcase-let* ((`(,arg . ,opts) (consult--command-split input))
