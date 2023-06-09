@@ -924,23 +924,21 @@ should be added to the consult package.
 See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://github.com/minad/consult/issues/156][#156]] for previous discussions.
 
    #+begin_src elisp
-     (defvar consult--fd-command nil)
      (defun consult--fd-builder (input)
-       (unless consult--fd-command
-         (setq consult--fd-command
-               (if (eq 0 (process-file-shell-command "fdfind"))
-                   "fdfind"
-                 "fd")))
-       (pcase-let* ((`(,arg . ,opts) (consult--command-split input))
-                    (`(,re . ,hl) (funcall consult--regexp-compiler
-                                           arg 'extended t)))
-         (when re
-           (cons (append
-                  (list consult--fd-command
-                        "--color=never" "--full-path"
-                        (consult--join-regexps re 'extended))
-                  opts)
-                 hl))))
+       (let ((fd-command
+              (if (eq 0 (process-file-shell-command "fdfind"))
+                  "fdfind"
+                "fd")))
+         (pcase-let* ((`(,arg . ,opts) (consult--command-split input))
+                      (`(,re . ,hl) (funcall consult--regexp-compiler
+                                             arg 'extended t)))
+           (when re
+             (cons (append
+                    (list fd-command
+                          "--color=never" "--full-path"
+                          (consult--join-regexps re 'extended))
+                    opts)
+                   hl)))))
 
      (defun consult-fd (&optional dir initial)
        (interactive "P")
