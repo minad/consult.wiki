@@ -211,6 +211,25 @@ alternative to the commands described here.
          (caar consult--narrow-keys)))))
 #+end_src
 
+** Previewing files in ~find-file~
+
+We can enable preview in ~find-file~ by providing a custom
+~read-file-name-function~. A similar approach could work for ~read-buffer-function~
+such that all commands reading a buffer name would preview the buffer.
+
+#+begin_src emacs-lisp
+(setq read-file-name-function #'consult-find-file-with-preview)
+
+(defun consult-find-file-with-preview (prompt &optional dir default mustmatch initial pred)
+  (interactive)
+  (let ((default-directory (or dir default-directory)))
+    (consult--read #'read-file-name-internal :state (consult--file-preview)
+                   :prompt prompt
+                   :initial initial
+                   :require-match mustmatch
+                   :predicate pred)))
+#+end_src
+
 ** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
 
 Unfortunately $ does not work out of the box with ~consult-buffer~ and
