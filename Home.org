@@ -926,46 +926,6 @@ Default ~consult-find-args~:
   (setq consult-find-args "find . -not ( -wholename */.* -prune )")
 #+end_src
 
-** Find files using fd
-
-Fd is not supported by Consult out of the box for the following reasons:
-
-1. fd is not widely available
-2. fd is available under different names depending on the OS
-3. fd does not support matching against multiple patterns
-
-Overall fd is designed as a weaker tool than the find of GNU findutils. See [[https://github.com/sharkdp/fd/issues/315#issuecomment-841869872][this
-comment]] by the author of fd. The benefits are coloring (from which we don't
-benefit as an Emacs frontend) and parallelism. Parallel search is of course
-a strong advantage, so if fd gets support for multiple patterns consult-fd
-should be added to the consult package.
-
-See also [[https://github.com/minad/consult/issues/363][#363]] and [[https://github.com/minad/consult/issues/156][#156]] for previous discussions.
-
-   #+begin_src elisp
-     (defun consult--fd-builder (input)
-       (let ((fd-command
-              (if (eq 0 (process-file-shell-command "fdfind"))
-                  "fdfind"
-                "fd")))
-         (pcase-let* ((`(,arg . ,opts) (consult--command-split input))
-                      (`(,re . ,hl) (funcall consult--regexp-compiler
-                                             arg 'extended t)))
-           (when re
-             (cons (append
-                    (list fd-command
-                          "--color=never" "--full-path"
-                          (consult--join-regexps re 'extended))
-                    opts)
-                   hl)))))
-
-     (defun consult-fd (&optional dir initial)
-       (interactive "P")
-       (pcase-let* ((`(,prompt ,paths ,dir) (consult--directory-prompt "Fd" dir))
-                    (default-directory dir))
-         (find-file (consult--find prompt #'consult--fd-builder initial))))
-   #+end_src
-
 ** ~consult-line-literal~ which matches only literally
 
 ~consult-line~ uses the ~completion-styles~ for matching. One can write a wrapper
