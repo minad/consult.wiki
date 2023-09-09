@@ -150,30 +150,6 @@ narrowing.
   (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+end_src
 
-** Narrowing which-key help without delay
-
-After pressing =consult-narrow-key=, the which-key menu should appear
-immediately ([[https://github.com/minad/consult/issues/191][#191]]).
-
-#+begin_src elisp
-  (defun immediate-which-key-for-narrow (fun &rest args)
-    (let* ((refresh t)
-           (timer (and consult-narrow-key
-                       (memq :narrow args)
-                       (run-at-time 0.05 0.05
-                                    (lambda ()
-                                      (if (eq last-input-event (elt consult-narrow-key 0))
-                                          (when refresh
-                                            (setq refresh nil)
-                                            (which-key--update))
-                                        (setq refresh t)))))))
-      (unwind-protect
-          (apply fun args)
-        (when timer
-          (cancel-timer timer)))))
-  (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
-#+end_src
-
 ** Cycle through narrowing keys
 
 You may want to cycle through all the narrowing keys with convenient left and
@@ -350,114 +326,6 @@ for more information.
           (setq-local consult--regexp-compiler #'consult--orderless-regexp-compiler))
       (apply args)))
   (advice-add #'consult-ripgrep :around #'consult--with-orderless)
-#+end_src
-
-** Make ~consult-imenu~ ignore group titles when searching with orderless
-
-~consult-imenu~ moves the top-most imenu names to the group title via the
-~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This
-grouping only makes sense for certain major modes, e.g., elisp where the topmost
-menu name corresponds to fixed imenu item categories, e.g., "Functions",
-"Variables", etc. In contrast, for ~org-mode~ using the top menu names as group
-titles does not make sense, since they depend on the buffer content.
-
-The top most menu name is only moved visually to the group title, but the title
-is still included with the candidate text, and remains searchable. This means
-that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all
-functions/ and not just function names containing those letters.
-
-If you don't want the group titles for modes configured in ~consult-imenu-config~
-to be searchable, it is possible to advise orderless, such that it ignores the
-top most menu names/group titles when searching candidates. The following
-implements this, while also allowing embark collect to visit a single imenu
-entry from the collect buffer.
-
-   #+begin_src emacs-lisp
-(defun my/consult-imenu-around-advice (ci-orig &rest r)
-  "Patch orderless to inhibit matching group categories in consult-imenu."
-  (if-let* ((config (cdr (seq-find (lambda (x) (derived-mode-p (car x)))
-                                   consult-imenu-config)))
-            (types (plist-get config :types))
-            (types-regex (rx-to-string
-                          `(and line-start (or ,@(mapcar #'cadr types)) ? ))))
-      (cl-letf* ((of-orig (symbol-function 'orderless-filter))
-                 ((symbol-function 'orderless-filter) ;patch pattern compiler within filter
-                  (lambda (&rest r)
-                    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
-                               ((symbol-function 'orderless-pattern-compiler)
-                                (lambda (&rest r)
-                                  (if (and (eq (length r) 1) ;single match string starts
-                                           (string-match-p types-regex (car r)))
-                                      (apply opc-orig r)
-                                    (mapcar (lambda (x) ;replace beginning-of-string
-                                              (if (string-match (regexp-quote "\\`" ) x)
-                                                  (concat types-regex
-                                                          (replace-match "\\b" nil t x))
-                                                (concat types-regex ".*?" x)))
-                                            (apply opc-orig r))))))
-                      (apply of-orig r))))
-                 (oh-orig (symbol-function 'orderless--highlight))
-                 ((symbol-function 'orderless--highlight) ; patch highlighter to skip type
-                  (lambda (regexps string)
-                    (if-let* ((pref
-                               (next-single-property-change 0 'consult--type string)))
-                        (cl-letf* ((sm-orig (symbol-function 'string-match))
-                                   ((symbol-function 'string-match)
-                                    (lambda (re str)
-                                      (funcall sm-orig re str (1+ pref)))))
-                          (funcall oh-orig regexps string))
-                      (funcall oh-orig regexps string)))))
-        (apply ci-orig r))
-    (apply ci-orig r)))
-
-(advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
-   #+end_src
-
-** Pre-select nearest heading for ~consult-org-heading~ and ~consult-outline~ using vertico
-
-When looking at an outline of the current buffer, it can be nice to see the
-current and surrounding headings for context and to jump to nearby headings.
-These pieces of code will make the nearest heading or imenu item be
-automatically selected when those minibuffer commands are run.
-
-First, using advice, save the current location in the buffer.
-
-#+begin_src emacs-lisp
-(defvar consult--previous-point nil
-    "Location of point before entering minibuffer.
-Used to preselect nearest headings and imenu items.")
-
-(defun consult--set-previous-point ()
-  "Save location of point. Used before entering the minibuffer."
-  (setq consult--previous-point (point)))
-
-(advice-add #'consult-org-heading :before #'consult--set-previous-point)
-(advice-add #'consult-outline :before #'consult--set-previous-point)
-#+end_src
-
-Advise ~vertico--update~ to select the nearest candidate if applicable.
-#+begin_src emacs-lisp
-(advice-add #'vertico--update :after #'consult-vertico--update-choose)
-
-(defun consult-vertico--update-choose (&rest _)
-  "Pick the nearest candidate rather than the first after updating candidates."
-  (when (and consult--previous-point
-             (memq current-minibuffer-command
-                   '(consult-org-heading consult-outline)))
-    (setq vertico--index
-          (max 0 ; if none above, choose the first below
-               (1- (or (seq-position
-                        vertico--candidates
-                        consult--previous-point
-                        (lambda (cand point-pos) ; counts on candidate list being sorted
-                          (> (cl-case current-minibuffer-command
-                               (consult-outline
-                                (car (consult--get-location cand)))
-                               (consult-org-heading
-                                (get-text-property 0 'consult--candidate cand)))
-                             point-pos)))
-                       (length vertico--candidates))))))
-  (setq consult--previous-point nil))
 #+end_src
 
 ** Do not preview EXWM windows or Tramp buffers
@@ -700,6 +568,165 @@ By default, ~project-find-regexp~ uses ~grep~ and also it does not offer the con
   '(consult-ripgrep "Find regexp")
   (pcase-lambda (`(,cmd _)) (eq cmd #'project-find-regexp))
   project-switch-commands)
+#+end_src
+
+* Unstable hacks and advices
+** Make ~consult-imenu~ ignore group titles when searching with orderless
+
+~consult-imenu~ moves the top-most imenu names to the group title via the
+~group-function~ and adds narrowing if configured in ~consult-imenu-config~. This
+grouping only makes sense for certain major modes, e.g., elisp where the topmost
+menu name corresponds to fixed imenu item categories, e.g., "Functions",
+"Variables", etc. In contrast, for ~org-mode~ using the top menu names as group
+titles does not make sense, since they depend on the buffer content.
+
+The top most menu name is only moved visually to the group title, but the title
+is still included with the candidate text, and remains searchable. This means
+that searching for, e.g., ~ion~ in an emacs-lisp buffer will by default match /all
+functions/ and not just function names containing those letters.
+
+If you don't want the group titles for modes configured in ~consult-imenu-config~
+to be searchable, it is possible to advise orderless, such that it ignores the
+top most menu names/group titles when searching candidates. The following
+implements this, while also allowing embark collect to visit a single imenu
+entry from the collect buffer.
+
+   #+begin_src emacs-lisp
+(defun my/consult-imenu-around-advice (ci-orig &rest r)
+  "Patch orderless to inhibit matching group categories in consult-imenu."
+  (if-let* ((config (cdr (seq-find (lambda (x) (derived-mode-p (car x)))
+                                   consult-imenu-config)))
+            (types (plist-get config :types))
+            (types-regex (rx-to-string
+                          `(and line-start (or ,@(mapcar #'cadr types)) ? ))))
+      (cl-letf* ((of-orig (symbol-function 'orderless-filter))
+                 ((symbol-function 'orderless-filter) ;patch pattern compiler within filter
+                  (lambda (&rest r)
+                    (cl-letf* ((opc-orig (symbol-function 'orderless-pattern-compiler))
+                               ((symbol-function 'orderless-pattern-compiler)
+                                (lambda (&rest r)
+                                  (if (and (eq (length r) 1) ;single match string starts
+                                           (string-match-p types-regex (car r)))
+                                      (apply opc-orig r)
+                                    (mapcar (lambda (x) ;replace beginning-of-string
+                                              (if (string-match (regexp-quote "\\`" ) x)
+                                                  (concat types-regex
+                                                          (replace-match "\\b" nil t x))
+                                                (concat types-regex ".*?" x)))
+                                            (apply opc-orig r))))))
+                      (apply of-orig r))))
+                 (oh-orig (symbol-function 'orderless--highlight))
+                 ((symbol-function 'orderless--highlight) ; patch highlighter to skip type
+                  (lambda (regexps string)
+                    (if-let* ((pref
+                               (next-single-property-change 0 'consult--type string)))
+                        (cl-letf* ((sm-orig (symbol-function 'string-match))
+                                   ((symbol-function 'string-match)
+                                    (lambda (re str)
+                                      (funcall sm-orig re str (1+ pref)))))
+                          (funcall oh-orig regexps string))
+                      (funcall oh-orig regexps string)))))
+        (apply ci-orig r))
+    (apply ci-orig r)))
+
+(advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
+   #+end_src
+
+** Pre-select nearest heading for ~consult-org-heading~ and ~consult-outline~ using vertico
+
+When looking at an outline of the current buffer, it can be nice to see the
+current and surrounding headings for context and to jump to nearby headings.
+These pieces of code will make the nearest heading or imenu item be
+automatically selected when those minibuffer commands are run.
+
+First, using advice, save the current location in the buffer.
+
+#+begin_src emacs-lisp
+(defvar consult--previous-point nil
+    "Location of point before entering minibuffer.
+Used to preselect nearest headings and imenu items.")
+
+(defun consult--set-previous-point ()
+  "Save location of point. Used before entering the minibuffer."
+  (setq consult--previous-point (point)))
+
+(advice-add #'consult-org-heading :before #'consult--set-previous-point)
+(advice-add #'consult-outline :before #'consult--set-previous-point)
+#+end_src
+
+Advise ~vertico--update~ to select the nearest candidate if applicable.
+#+begin_src emacs-lisp
+(advice-add #'vertico--update :after #'consult-vertico--update-choose)
+
+(defun consult-vertico--update-choose (&rest _)
+  "Pick the nearest candidate rather than the first after updating candidates."
+  (when (and consult--previous-point
+             (memq current-minibuffer-command
+                   '(consult-org-heading consult-outline)))
+    (setq vertico--index
+          (max 0 ; if none above, choose the first below
+               (1- (or (seq-position
+                        vertico--candidates
+                        consult--previous-point
+                        (lambda (cand point-pos) ; counts on candidate list being sorted
+                          (> (cl-case current-minibuffer-command
+                               (consult-outline
+                                (car (consult--get-location cand)))
+                               (consult-org-heading
+                                (get-text-property 0 'consult--candidate cand)))
+                             point-pos)))
+                       (length vertico--candidates))))))
+  (setq consult--previous-point nil))
+#+end_src
+
+** Temporarily override ~consult-ripgrep-args~
+
+I am really not sure about the reason, maybe because the builder is called
+asynchronously, but to temporarily override ~consult-ripgrep-args~, you may need
+to wrap the entire ~consult--ripgrep-builder~. Here is an example that temporarily
+adds ~--no-ignore-vcs~ flag to the builder. Using ~advice-add~ and ~advice-remove~ to
+override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
+
+#+begin_src elisp
+(defun consult--ripgrep-noignore-builder (input)
+  "consult--ripgrep-builder with INPUT, but ignores .gitignore."
+  (let ((consult-ripgrep-args
+         (if (string-match-p "--no-ignore-vcs" consult-ripgrep-args)
+             consult-ripgrep-args
+           (concat consult-ripgrep-args "--no-ignore-vcs ."))))
+    (consult--make-ripgrep-builder input)))
+
+(defun consult-ripgrep-noignore (&optional dir initial)
+  "Do consult-ripgrep with DIR and INITIAL, but without ignoring."
+  (interactive "P")
+  (consult--grep "Ripgrep"
+                 #'consult--ripgrep-noignore-builder
+                 (if dir dir t)  ;; Here the directory prompt is called by default to avoid searching from the project root
+                 initial))
+#+end_src
+
+** Narrowing which-key help without delay
+
+After pressing =consult-narrow-key=, the which-key menu should appear
+immediately ([[https://github.com/minad/consult/issues/191][#191]]).
+
+#+begin_src elisp
+  (defun immediate-which-key-for-narrow (fun &rest args)
+    (let* ((refresh t)
+           (timer (and consult-narrow-key
+                       (memq :narrow args)
+                       (run-at-time 0.05 0.05
+                                    (lambda ()
+                                      (if (eq last-input-event (elt consult-narrow-key 0))
+                                          (when refresh
+                                            (setq refresh nil)
+                                            (which-key--update))
+                                        (setq refresh t)))))))
+      (unwind-protect
+          (apply fun args)
+        (when timer
+          (cancel-timer timer)))))
+  (advice-add #'consult--read :around #'immediate-which-key-for-narrow)
 #+end_src
 
 * Consult Buffer Sources
@@ -1015,32 +1042,6 @@ parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]]
  :keymap (let ((map (make-sparse-keymap)))
            (define-key map (kbd "M-l") #'consult-ripgrep-up-directory)
            map))
-#+end_src
-
-** Temporarily override ~consult-ripgrep-args~
-
-I am really not sure about the reason, maybe because the builder is called
-asynchronously, but to temporarily override ~consult-ripgrep-args~, you may need
-to wrap the entire ~consult--ripgrep-builder~. Here is an example that temporarily
-adds ~--no-ignore-vcs~ flag to the builder. Using ~advice-add~ and ~advice-remove~ to
-override ~consult--ripgrep-builder~ seems also OK, but I haven't tried it.
-
-#+begin_src elisp
-(defun consult--ripgrep-noignore-builder (input)
-  "consult--ripgrep-builder with INPUT, but ignores .gitignore."
-  (let ((consult-ripgrep-args
-         (if (string-match-p "--no-ignore-vcs" consult-ripgrep-args)
-             consult-ripgrep-args
-           (concat consult-ripgrep-args "--no-ignore-vcs ."))))
-    (consult--make-ripgrep-builder input)))
-
-(defun consult-ripgrep-noignore (&optional dir initial)
-  "Do consult-ripgrep with DIR and INITIAL, but without ignoring."
-  (interactive "P")
-  (consult--grep "Ripgrep"
-                 #'consult--ripgrep-noignore-builder
-                 (if dir dir t)  ;; Here the directory prompt is called by default to avoid searching from the project root
-                 initial))
 #+end_src
 
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
