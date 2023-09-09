@@ -460,8 +460,249 @@ Advise ~vertico--update~ to select the nearest candidate if applicable.
   (setq consult--previous-point nil))
 #+end_src
 
-* Consult Buffer Sources
+** Do not preview EXWM windows or Tramp buffers
 
+This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
+
+Consult's buffer preview functionality causes some issues when used
+with EXWM. Because EXWM can only display an X buffer in one window
+at a time, previewing the buffer removes it from the original
+window. If the buffer is shown in another frame, it will also fail
+to restore the X buffer after finishing buffer selection.
+
+To get around this, we can define a new buffer state function which
+checks whether the buffer is an EXWM buffer before deciding whether
+it should preview the contents or not.
+
+#+BEGIN_SRC emacs-lisp
+  (defun consult-buffer-state-no-x ()
+    "Buffer state function that doesn't preview X buffers."
+    (let ((orig-state (consult--buffer-state))
+          (filter (lambda (action cand)
+                    (if (or (eq action 'return)
+                            (let ((buffer (get-buffer cand)))
+                              (and buffer
+                                   (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
+                        cand
+                      nil))))
+      (lambda (action cand)
+        (funcall orig-state action (funcall filter action cand)))))
+
+  (setq consult--source-buffer
+        (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
+#+END_SRC
+
+This snippet defines a new ~:state~ function
+(~consult-buffer-state-no-x~) that we then use to replace the
+current ~:state~ function of ~consult--source-buffer~.
+
+Alternatively, if you wish to keep using previews with EXWM then add the
+following workaround to keep the minibuffer focused:
+
+#+BEGIN_SRC emacs-lisp
+  (defun consult-exwm-preview-fix (&rest _args)
+    "Kludge to stop EXWM buffers from stealing focus during Consult previews."
+    (when (derived-mode-p 'exwm-mode)
+      (when-let ((mini (active-minibuffer-window)))
+        (select-window (active-minibuffer-window)))))
+
+  (advice-add
+      #'consult--buffer-preview :after #'consult-exwm-preview-fix)
+#+END_SRC
+
+Similarly one can exclude Tramp buffers from preview. This helps if one
+uses Tramp over an unstable connections where Tramp buffer switching can
+be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
+
+#+BEGIN_SRC emacs-lisp
+  (defun consult-buffer-state-no-tramp ()
+    "Buffer state function that doesn't preview Tramp buffers."
+    (let ((orig-state (consult--buffer-state))
+          (filter (lambda (action cand)
+                    (if (and cand
+                             (or (eq action 'return)
+                                 (let ((buffer (get-buffer cand)))
+                                   (and buffer
+                                        (not (file-remote-p (buffer-local-value 'default-directory buffer)))))))
+                        cand
+                      nil))))
+      (lambda (action cand)
+        (funcall orig-state action (funcall filter action cand)))))
+
+  (setq consult--source-buffer
+        (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
+#+END_SRC
+
+** Shorten recent files in ~consult-buffer~
+
+The recent files list which comprise one of the sources of ~consult-buffer~ are
+presented with full (abbreviated) path for completion by default.  While this
+grants us a simple source and precise matching of the candidates, it comes
+with some drawbacks: i) candidates may get long enough so that the candidate
+gets truncated out of the window width; ii) even if truncation does not occur,
+=marginalia= annotations tend to get pushed away; iii) the full paths may match
+more than we'd like (depending on the use case).  So one might prefer
+shortening the candidates from this source.  See discussion at [[https://github.com/minad/consult/issues/713][#713]].
+
+One first approach to that would be to simply use the file name of the
+candidate (disregarding the path).  This makes for a simple and cheap
+shortening, with the disadvantage that some candidates may occur in duplicity,
+in which case the duplicates get shadowed in the completion.  But, depending
+on the use case and preferences, it may be a valid option.
+
+#+begin_src emacs-lisp
+(defun my-consult--source-recentf-items ()
+  (let ((ht (consult--buffer-file-hash))
+        file-name-handler-alist ;; No Tramp slowdown please.
+        items)
+    (dolist (file recentf-list (nreverse items))
+      ;; Emacs 29 abbreviates file paths by default, see
+      ;; `recentf-filename-handlers'.
+      (unless (eq (aref file 0) ?/)
+        (setq file (expand-file-name file)))
+      (unless (gethash file ht)
+        (push (propertize
+               (file-name-nondirectory file)
+               'multi-category `(file . ,file))
+              items)))))
+
+(plist-put consult--source-recent-file
+           :items #'my-consult--source-recentf-items)
+#+end_src
+
+A more polished approach, albeit more expensive, is to uniquify the candidates
+with non-common path parts.
+
+#+begin_src emacs-lisp
+(defun my-consult--source-recentf-items-uniq ()
+  (let ((ht (consult--buffer-file-hash))
+        file-name-handler-alist ;; No Tramp slowdown please.
+        items)
+    (dolist (file (my-recentf-list-uniq) (nreverse items))
+      ;; Emacs 29 abbreviates file paths by default, see
+      ;; `recentf-filename-handlers'.
+      (unless (eq (aref (cdr file) 0) ?/)
+        (setcdr file (expand-file-name (cdr file))))
+      (unless (gethash (cdr file) ht)
+        (push (propertize
+               (car file)
+               'multi-category `(file . ,(cdr file)))
+              items)))))
+
+(plist-put consult--source-recent-file
+           :items #'my-consult--source-recentf-items-uniq)
+
+(defun my-recentf-list-uniq ()
+  (let* ((proposed (mapcar (lambda (f)
+                             (cons (file-name-nondirectory f) f))
+                           recentf-list))
+         (recentf-uniq proposed)
+         conflicts resol file)
+    ;; collect conflicts
+    (while proposed
+      (setq file (pop proposed))
+      (if (assoc (car file) conflicts)
+          (push (cdr file) (cdr (assoc (car file) conflicts)))
+        (if (assoc (car file) proposed)
+            (push (list (car file) (cdr file)) conflicts))))
+    ;; resolve conflicts
+    (dolist (name conflicts)
+      (let* ((files (mapcar (lambda (f)
+                              ;; data structure:
+                              ;; (file remaining-path curr-propos)
+                              (list f
+                                    (file-name-directory f)
+                                    (file-name-nondirectory f)))
+                            (cdr name)))
+             (curr-step (mapcar (lambda (f)
+                                  (file-name-nondirectory
+                                   (directory-file-name (cadr f))))
+                                files)))
+        ;; Quick check, if there are no duplicates, we are done.
+        (if (eq (length curr-step) (length (seq-uniq curr-step)))
+            (setq resol
+                  (append resol
+                          (mapcar (lambda (f)
+                                    (cons (car f)
+                                          (file-name-concat
+                                           (file-name-nondirectory
+                                            (directory-file-name (cadr f)))
+                                           (file-name-nondirectory (car f)))))
+                                  files)))
+          (while files
+            (let (files-remain)
+              (dolist (file files)
+                (let ((curr-propos (caddr file))
+                      (curr-part (file-name-nondirectory
+                                  (directory-file-name (cadr file))))
+                      (rest-path (file-name-directory
+                                  (directory-file-name (cadr file))))
+                      (curr-step
+                       (mapcar (lambda (f)
+                                 (file-name-nondirectory
+                                  (directory-file-name (cadr f))))
+                               files)))
+                  (cond ((length= (seq-uniq curr-step) 1)
+                         ;; If all elements of curr-step are equal, we skip
+                         ;; this path part.
+                         (push (list (car file)
+                                     rest-path
+                                     curr-propos)
+                               files-remain))
+                        ((member curr-part (cdr (member curr-part curr-step)))
+                         ;; There is more than one curr-part in curr-step
+                         ;; for this candidate.
+                         (push (list (car file)
+                                     rest-path
+                                     (file-name-concat curr-part curr-propos))
+                               files-remain))
+                        (t
+                         ;; There is no repetition of curr-part in curr-step
+                         ;; for this candidate.
+                         (push (cons (car file)
+                                     (file-name-concat curr-part curr-propos))
+                               resol)))))
+              (setq files files-remain))))))
+    ;; apply resolved conflicts
+    (let (items)
+      (dolist (file recentf-uniq (nreverse items))
+        (let ((curr-resol (assoc (cdr file) resol)))
+          (if curr-resol
+              (push (cons (cdr curr-resol) (cdr file)) items)
+            (push file items)))))))
+#+end_src
+
+** Skipping directories when using ~consult-find~
+
+If you find ~consult-find~ slow and would like to skip some directories, consider
+specifying the directories to skip using ~consult-find-args~:
+
+#+begin_src emacs-lisp
+  (setq consult-find-args "find . -not ( -wholename */.* -prune -o -name node_modules -prune )")
+#+end_src
+
+Default ~consult-find-args~:
+
+#+begin_src emacs-lisp
+  (setq consult-find-args "find . -not ( -wholename */.* -prune )")
+#+end_src
+
+** Use ~consult-ripgrep~ instead of ~project-find-regexp~ in ~project.el~
+
+By default, ~project-find-regexp~ uses ~grep~ and also it does not offer the convenient and beloved interface of Consult. You might want to use ~consult-ripgrep~ in place of it, when using ~project.el~.
+
+#+begin_src elisp
+(require 'keymap) ;; keymap-substitute requires emacs version 29.1?
+(require 'cl-seq)
+
+(keymap-substitute project-prefix-map #'project-find-regexp #'consult-ripgrep)
+(cl-nsubstitute-if
+  '(consult-ripgrep "Find regexp")
+  (pcase-lambda (`(,cmd _)) (eq cmd #'project-find-regexp))
+  project-switch-commands)
+#+end_src
+
+* Consult Buffer Sources
 ** Point register source
 
 We can add a register source to ~consult-buffer~. It will show registers
@@ -629,79 +870,6 @@ it to the list of buffer sources. It could look something like this:
   (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
 #+end_src
 
-** Do not preview EXWM windows or Tramp buffers
-
-This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
-
-Consult's buffer preview functionality causes some issues when used
-with EXWM. Because EXWM can only display an X buffer in one window
-at a time, previewing the buffer removes it from the original
-window. If the buffer is shown in another frame, it will also fail
-to restore the X buffer after finishing buffer selection.
-
-To get around this, we can define a new buffer state function which
-checks whether the buffer is an EXWM buffer before deciding whether
-it should preview the contents or not.
-
-#+BEGIN_SRC emacs-lisp
-  (defun consult-buffer-state-no-x ()
-    "Buffer state function that doesn't preview X buffers."
-    (let ((orig-state (consult--buffer-state))
-          (filter (lambda (action cand)
-                    (if (or (eq action 'return)
-                            (let ((buffer (get-buffer cand)))
-                              (and buffer
-                                   (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
-                        cand
-                      nil))))
-      (lambda (action cand)
-        (funcall orig-state action (funcall filter action cand)))))
-
-  (setq consult--source-buffer
-        (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
-#+END_SRC
-
-This snippet defines a new ~:state~ function
-(~consult-buffer-state-no-x~) that we then use to replace the
-current ~:state~ function of ~consult--source-buffer~.
-
-Alternatively, if you wish to keep using previews with EXWM then add the
-following workaround to keep the minibuffer focused:
-
-#+BEGIN_SRC emacs-lisp
-  (defun consult-exwm-preview-fix (&rest _args)
-    "Kludge to stop EXWM buffers from stealing focus during Consult previews."
-    (when (derived-mode-p 'exwm-mode)
-      (when-let ((mini (active-minibuffer-window)))
-        (select-window (active-minibuffer-window)))))
-
-  (advice-add
-      #'consult--buffer-preview :after #'consult-exwm-preview-fix)
-#+END_SRC
-
-Similarly one can exclude Tramp buffers from preview. This helps if one
-uses Tramp over an unstable connections where Tramp buffer switching can
-be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
-
-#+BEGIN_SRC emacs-lisp
-  (defun consult-buffer-state-no-tramp ()
-    "Buffer state function that doesn't preview Tramp buffers."
-    (let ((orig-state (consult--buffer-state))
-          (filter (lambda (action cand)
-                    (if (and cand
-                             (or (eq action 'return)
-                                 (let ((buffer (get-buffer cand)))
-                                   (and buffer
-                                        (not (file-remote-p (buffer-local-value 'default-directory buffer)))))))
-                        cand
-                      nil))))
-      (lambda (action cand)
-        (funcall orig-state action (funcall filter action cand)))))
-
-  (setq consult--source-buffer
-        (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
-#+END_SRC
-
 ** Bufler
 Add a consult-buffer source to group buffers from the current [[https://github.com/alphapapa/bufler.el][bufler]] workspace.
 
@@ -770,162 +938,7 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
   (push consult--source-perspective consult-buffer-sources)
 #+end_src
 
-** Shorten recent files in ~consult-buffer~
-
-The recent files list which comprise one of the sources of ~consult-buffer~ are
-presented with full (abbreviated) path for completion by default.  While this
-grants us a simple source and precise matching of the candidates, it comes
-with some drawbacks: i) candidates may get long enough so that the candidate
-gets truncated out of the window width; ii) even if truncation does not occur,
-=marginalia= annotations tend to get pushed away; iii) the full paths may match
-more than we'd like (depending on the use case).  So one might prefer
-shortening the candidates from this source.  See discussion at [[https://github.com/minad/consult/issues/713][#713]].
-
-One first approach to that would be to simply use the file name of the
-candidate (disregarding the path).  This makes for a simple and cheap
-shortening, with the disadvantage that some candidates may occur in duplicity,
-in which case the duplicates get shadowed in the completion.  But, depending
-on the use case and preferences, it may be a valid option.
-
-#+begin_src emacs-lisp
-(defun my-consult--source-recentf-items ()
-  (let ((ht (consult--buffer-file-hash))
-        file-name-handler-alist ;; No Tramp slowdown please.
-        items)
-    (dolist (file recentf-list (nreverse items))
-      ;; Emacs 29 abbreviates file paths by default, see
-      ;; `recentf-filename-handlers'.
-      (unless (eq (aref file 0) ?/)
-        (setq file (expand-file-name file)))
-      (unless (gethash file ht)
-        (push (propertize
-               (file-name-nondirectory file)
-               'multi-category `(file . ,file))
-              items)))))
-
-(plist-put consult--source-recent-file
-           :items #'my-consult--source-recentf-items)
-#+end_src
-
-A more polished approach, albeit more expensive, is to uniquify the candidates
-with non-common path parts.
-
-#+begin_src emacs-lisp
-(defun my-consult--source-recentf-items-uniq ()
-  (let ((ht (consult--buffer-file-hash))
-        file-name-handler-alist ;; No Tramp slowdown please.
-        items)
-    (dolist (file (my-recentf-list-uniq) (nreverse items))
-      ;; Emacs 29 abbreviates file paths by default, see
-      ;; `recentf-filename-handlers'.
-      (unless (eq (aref (cdr file) 0) ?/)
-        (setcdr file (expand-file-name (cdr file))))
-      (unless (gethash (cdr file) ht)
-        (push (propertize
-               (car file)
-               'multi-category `(file . ,(cdr file)))
-              items)))))
-
-(plist-put consult--source-recent-file
-           :items #'my-consult--source-recentf-items-uniq)
-
-(defun my-recentf-list-uniq ()
-  (let* ((proposed (mapcar (lambda (f)
-                             (cons (file-name-nondirectory f) f))
-                           recentf-list))
-         (recentf-uniq proposed)
-         conflicts resol file)
-    ;; collect conflicts
-    (while proposed
-      (setq file (pop proposed))
-      (if (assoc (car file) conflicts)
-          (push (cdr file) (cdr (assoc (car file) conflicts)))
-        (if (assoc (car file) proposed)
-            (push (list (car file) (cdr file)) conflicts))))
-    ;; resolve conflicts
-    (dolist (name conflicts)
-      (let* ((files (mapcar (lambda (f)
-                              ;; data structure:
-                              ;; (file remaining-path curr-propos)
-                              (list f
-                                    (file-name-directory f)
-                                    (file-name-nondirectory f)))
-                            (cdr name)))
-             (curr-step (mapcar (lambda (f)
-                                  (file-name-nondirectory
-                                   (directory-file-name (cadr f))))
-                                files)))
-        ;; Quick check, if there are no duplicates, we are done.
-        (if (eq (length curr-step) (length (seq-uniq curr-step)))
-            (setq resol
-                  (append resol
-                          (mapcar (lambda (f)
-                                    (cons (car f)
-                                          (file-name-concat
-                                           (file-name-nondirectory
-                                            (directory-file-name (cadr f)))
-                                           (file-name-nondirectory (car f)))))
-                                  files)))
-          (while files
-            (let (files-remain)
-              (dolist (file files)
-                (let ((curr-propos (caddr file))
-                      (curr-part (file-name-nondirectory
-                                  (directory-file-name (cadr file))))
-                      (rest-path (file-name-directory
-                                  (directory-file-name (cadr file))))
-                      (curr-step
-                       (mapcar (lambda (f)
-                                 (file-name-nondirectory
-                                  (directory-file-name (cadr f))))
-                               files)))
-                  (cond ((length= (seq-uniq curr-step) 1)
-                         ;; If all elements of curr-step are equal, we skip
-                         ;; this path part.
-                         (push (list (car file)
-                                     rest-path
-                                     curr-propos)
-                               files-remain))
-                        ((member curr-part (cdr (member curr-part curr-step)))
-                         ;; There is more than one curr-part in curr-step
-                         ;; for this candidate.
-                         (push (list (car file)
-                                     rest-path
-                                     (file-name-concat curr-part curr-propos))
-                               files-remain))
-                        (t
-                         ;; There is no repetition of curr-part in curr-step
-                         ;; for this candidate.
-                         (push (cons (car file)
-                                     (file-name-concat curr-part curr-propos))
-                               resol)))))
-              (setq files files-remain))))))
-    ;; apply resolved conflicts
-    (let (items)
-      (dolist (file recentf-uniq (nreverse items))
-        (let ((curr-resol (assoc (cdr file) resol)))
-          (if curr-resol
-              (push (cons (cdr curr-resol) (cdr file)) items)
-            (push file items)))))))
-#+end_src
-
 * Commands
-
-** Skipping directories when using ~consult-find~
-
-If you find ~consult-find~ slow and would like to skip some directories, consider
-specifying the directories to skip using ~consult-find-args~:
-
-#+begin_src emacs-lisp
-  (setq consult-find-args "find . -not ( -wholename */.* -prune -o -name node_modules -prune )")
-#+end_src
-
-Default ~consult-find-args~:
-
-#+begin_src emacs-lisp
-  (setq consult-find-args "find . -not ( -wholename */.* -prune )")
-#+end_src
-
 ** ~consult-line-literal~ which matches only literally
 
 ~consult-line~ uses the ~completion-styles~ for matching. One can write a wrapper
@@ -950,7 +963,6 @@ configuration.
         (completion-category-overrides nil))
     (consult-line)))
 #+end_src
-
 
 ** Start ~consult-line~ search with symbol at point
 
@@ -1003,21 +1015,6 @@ parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]]
  :keymap (let ((map (make-sparse-keymap)))
            (define-key map (kbd "M-l") #'consult-ripgrep-up-directory)
            map))
-#+end_src
-
-** Use ~consult-ripgrep~ instead of ~project-find-regexp~ in ~project.el~
-
-By default, ~project-find-regexp~ uses ~grep~ and also it does not offer the convenient and beloved interface of Consult. You might want to use ~consult-ripgrep~ in place of it, when using ~project.el~.
-
-#+begin_src elisp
-(require 'keymap) ;; keymap-substitute requires emacs version 29.1?
-(require 'cl-seq)
-
-(keymap-substitute project-prefix-map #'project-find-regexp #'consult-ripgrep)
-(cl-nsubstitute-if
-  '(consult-ripgrep "Find regexp")
-  (pcase-lambda (`(,cmd _)) (eq cmd #'project-find-regexp))
-  project-switch-commands)
 #+end_src
 
 ** Temporarily override ~consult-ripgrep-args~
