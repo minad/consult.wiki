@@ -1449,6 +1449,165 @@ Type =C-s= to search forward and =C-r= to search backward. Requires the =vertico
 (global-set-key (kbd "C-r") 'my/consult-line-backward)
 #+end_src
 
+** Completing a hierarchical outline
+
+This is based on the command ~selectrum-outline~, minimally modified to use
+~consult--read~.
+
+#+begin_src emacs-lisp
+  (defvar my-consult-outline-path-history nil
+    "History of chosen headings for ‘my-consult-outline-path’.")
+
+  (defcustom my-consult-outline-path-formats
+    ;; Groups: (1) level determinant, (2) heading text.
+    ;; The top level is 0, for a zero-length determinant.
+    `((emacs-lisp-mode
+       . "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (diff-mode
+       ;; We just need a zero-length thing to match the file line
+       ;; and a one-length thing to match the section line.
+       ;; This works even with `diff-font-lock-prettify' enabled.
+       . ,(rx (or (seq line-start (group-n 1 "")
+                       "diff " (0+ nonl) "b/" (group-n 2 (+? nonl))
+                       string-end)
+                  (seq line-start "@" (group-n 1 "@")
+                       " " (group-n 2 (0+ nonl)) string-end))))
+      (lisp-mode
+       . "^;;;\\(?1:;*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (lua-mode
+       . "^---\\(?1:-*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (gfm-mode ; Github Flavored Markdown
+       . "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (markdown-mode
+       . "^#\\(?1:#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (outline-mode
+       . "^\\*\\(?1:\\**\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      ;; For Org, see also ‘org-goto’.
+      (org-mode
+       . "^\\*\\(?1:\\**\\)[[:blank:]]+\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (python-mode
+       . "^##\\(?1:\\**\\|#*\\)[[:blank:]]*\\(?2:[[:alnum:]][^z-a]*\\)\\'")
+      (shortdoc-mode
+       . "^\\(?1:\\)\\(?2:[A-Z].*$\\)"))
+    "Alist of regexps used for identifying outline headings in each major mode.
+
+  The ‘car’ of an item in the list should be a symbol of the major mode.
+  The ‘cdr’ should be a regular expression with two required match groups:
+  1. Match group 1, whose length determines the outline level of that heading.
+     For best formatting, the top level should be level 0 for zero length.
+  2. Match group 2, which is the actual heading text.
+
+  A heading is assumed to be on only one line."
+    :group 'consult
+    :type '(alist
+            :key-type (symbol :tag "Major mode symbol")
+            :value-type (string :tag "Regexp")))
+
+  ;;;###autoload
+  (defun my-consult-outline-path ()
+    "Jump to a heading.  Regexps are pre-defined.  Obeys narrowing."
+    (interactive)
+    (if-let ((heading-regexp (alist-get major-mode my-consult-outline-path-formats)))
+        (let ((candidates)
+              (default-heading)
+              (initial-line-number (line-number-at-pos (point))))
+          (save-excursion
+            (goto-char (point-min))
+            (let* ((line-number (line-number-at-pos (point)))
+                   (point-max (point-max))
+                   (beg (point))
+                   (end (line-end-position))
+
+                   (backwards-prefix-list)
+                   (prev-heading-text)
+                   (prev-heading-level)
+                   (heading-text)
+                   (heading-level)
+
+                   (formatted-heading))
+              (save-match-data
+                (while (< end point-max)
+                  (let ((text-line (buffer-substring beg end)))
+                    (when (string-match heading-regexp text-line)
+                      (setq prev-heading-text  heading-text
+                            prev-heading-level heading-level
+                            heading-text  (match-string-no-properties 2 text-line)
+                            heading-level (- (match-end 1) (match-beginning  1)))
+
+                      ;; Decide whether to update the prefix list and the previous
+                      ;; heading level.
+                      (let ((prev-heading-level (or prev-heading-level heading-level)))
+                        (cond
+                         ;; If we've moved to a greater level (further down the tree),
+                         ;; add the previous heading to the heading prefix list so
+                         ;; that we can prepend it to the current heading when
+                         ;; formatting.
+                         ((> heading-level prev-heading-level)
+                          (push prev-heading-text backwards-prefix-list))
+                         ((< heading-level prev-heading-level)
+                          ;; Otherwise, if we've moved to a lower level (higher up the
+                          ;; tree), and need to remove the most recently added prefix
+                          ;; from the list (i.e., go from '(c b a) back to '(b a)).
+                          (cl-callf2 nthcdr (- prev-heading-level heading-level)
+                                     backwards-prefix-list))))
+
+                      ;; If needed, set default candidate.
+                      (when (and (null default-heading)
+                                 (> line-number initial-line-number))
+                        (setq default-heading formatted-heading))
+
+                      (setq formatted-heading
+                            (propertize
+                             (concat (string-join (reverse backwards-prefix-list) "/")
+                                     (and backwards-prefix-list "/")
+                                     heading-text)
+                             'line-number line-number))
+
+                      (push formatted-heading candidates)))
+                  (cl-incf line-number)
+                  (forward-line 1)
+                  (setq beg (point)
+                        end (line-end-position))))
+
+              (unless default-heading
+                (setq default-heading formatted-heading))))
+
+          (cl-flet ((ln (str) (get-text-property 0 'line-number str)))
+            (let* ((line-number-format
+                    (format "L%%0%dd: "
+                            (length (number-to-string (ln (car candidates))))))
+                   (affixate-func
+                    (lambda (cand)
+                      (list cand (propertize (format line-number-format (ln cand))
+                                             'face 'completions-annotations)
+                            "")))
+                   (lookup-fn (lambda (selected candidates &rest _)
+                                (consult--lookup-prop 'line-number
+                                                      selected candidates)))
+                   (chosen-line (consult--read (nreverse candidates)
+                                               :prompt "Jump to heading: "
+                                               :require-match t
+                                               :history 'my-consult-outline-path-history
+                                               ;; TODO: Want to select default
+                                               ;;       without moving it to the
+                                               ;;       top of the list.
+                                               ;; :default default-heading
+                                               :annotate affixate-func
+                                               :lookup lookup-fn
+                                               :sort nil)))
+
+              ;; Push mark, in case we want to return to current location.  This
+              ;; needs to happen /after/ the user has made it clear that they
+              ;; want to go somewhere.
+              (push-mark (point) t)
+              ;; Move to beginning of chosen line.
+              (forward-line (- chosen-line initial-line-number))
+              (beginning-of-line-text 1)
+              ;; Return non-nil for advice combinator `after-while'.
+              t)))
+      (call-interactively #'consult-outline)))
+#+end_src
+
 ** Completing tabs from tab-bar with preview
 
 This can be useful if you want to set =tab-bar-show= to =nil=
