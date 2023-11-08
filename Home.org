@@ -314,7 +314,7 @@ for more information.
     (setq input (orderless-pattern-compiler input))
     (cons
      (mapcar (lambda (r) (consult--convert-regexp r type)) input)
-     (lambda (str) (orderless--highlight input str))))
+     (lambda (str) (orderless--highlight input t str))))
 
   ;; OPTION 1: Activate globally for all consult-grep/ripgrep/find/...
   ;; (setq consult--regexp-compiler #'consult--orderless-regexp-compiler)
