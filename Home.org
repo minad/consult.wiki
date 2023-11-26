@@ -662,20 +662,23 @@ with non-common path parts.
 
 ** Do not preview EXWM windows or Tramp buffers
 
-This relates to issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
+*NOTE:* This section relates to the issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]]. The recommended
+solution is to define an [[#exwm-buffers][custom EXWM-specific buffer source]] without preview as
+is described in another section of the wiki.
 
-Consult's buffer preview functionality causes some issues when used
-with EXWM. Because EXWM can only display an X buffer in one window
-at a time, previewing the buffer removes it from the original
-window. If the buffer is shown in another frame, it will also fail
-to restore the X buffer after finishing buffer selection.
+Consult's buffer preview functionality causes issues when used with EXWM.
+Because EXWM can only display an X buffer in one window at a time, previewing
+the buffer removes it from the original window. If the buffer is shown in
+another frame, it will also fail to restore the X buffer after finishing buffer
+selection.
 
-To get around this, we can define a new buffer state function which
-checks whether the buffer is an EXWM buffer before deciding whether
-it should preview the contents or not.
+Please take a look first at the [[#exwm-buffers][custom EXWM-specific buffer source]], which works
+around this problem in a clean way. Alternatively we can define a new buffer
+state function which checks whether the buffer is an EXWM buffer before deciding
+whether it should preview the contents or not.
 
 #+BEGIN_SRC emacs-lisp
-  (defun consult-buffer-state-no-x ()
+  (defun consult-buffer-state-no-exwm ()
     "Buffer state function that doesn't preview X buffers."
     (let ((orig-state (consult--buffer-state))
           (filter (lambda (action cand)
@@ -689,12 +692,11 @@ it should preview the contents or not.
         (funcall orig-state action (funcall filter action cand)))))
 
   (setq consult--source-buffer
-        (plist-put consult--source-buffer :state #'consult-buffer-state-no-x))
+        (plist-put consult--source-buffer :state #'consult-buffer-state-no-exwm))
 #+END_SRC
 
-This snippet defines a new ~:state~ function
-(~consult-buffer-state-no-x~) that we then use to replace the
-current ~:state~ function of ~consult--source-buffer~.
+This snippet defines a new ~:state~ function ~consult-buffer-state-no-exwm~ that we
+then use to replace the current ~:state~ function of ~consult--source-buffer~.
 
 Alternatively, if you wish to keep using previews with EXWM then add the
 following workaround to keep the minibuffer focused:
@@ -880,25 +882,32 @@ discussion in [[https://github.com/minad/consult/issues/347][#347]].
 
 ** EXWM Buffers
 
-To group all EXWM windows together, we can create an ~exwm-buffer-source~ and add
-it to the list of buffer sources. It could look something like this:
+To group all EXWM windows together, we can create an ~+consult-source-exwm~ and
+add it to the list of buffer sources. Preview is disabled for the EXWM buffers
+here since X11 buffers cannot be duplicated. We also hide EXWM buffers from the
+other buffer sources.
 
 #+begin_src emacs-lisp
-  (defun exwm-all-buffers ()
-    (seq-filter
-     (lambda (buffer)
-       (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))
-     (buffer-list)))
+(defvar +consult-exwm-filter "\\`\\*EXWM")
+(add-to-list 'consult-buffer-filter +consult-exwm-filter)
 
-  (defvar exwm-buffer-source
-  `(:name "EXWM"
-          :hidden t
-          :narrow ?x
-          :category buffer
-          :state ,#'consult--buffer-state
-          :items ,(lambda () (mapcar #'buffer-name (exwm-all-buffers)))))
-
-  (add-to-list 'consult-buffer-sources 'exwm-buffer-source 'append)
+(defvar +consult-source-exwm
+  `(:name      "EXWM"
+    :narrow    ?x
+    ;; :hidden t
+    :category  buffer
+    :face      consult-buffer
+    :history   buffer-name-history
+    ;; Specify either :action or :state
+    :action    ,#'consult--buffer-action ;; No preview
+    ;; :state  ,#'consult--buffer-state  ;; Preview
+    :items
+    ,(lambda () (consult--buffer-query
+                 :sort 'visibility
+                 :as #'buffer-name
+                 :exclude (remq +consult-exwm-filter consult-buffer-filter)
+                 :mode 'exwm-mode)))
+  "EXWM buffer source.")
 #+end_src
 
 ** Bufler
