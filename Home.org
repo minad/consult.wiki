@@ -978,6 +978,37 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
   (push consult--source-perspective consult-buffer-sources)
 #+end_src
 
+** Bookmark views
+
+Sources can be added directly to the =consult-buffer-source= list for convenience.
+For example views/perspectives can be added to the list of virtual buffers from
+a library like [[https://github.com/minad/bookmark-view/][bookmark-view]].
+
+#+begin_src emacs-lisp
+;; Configure new bookmark-view source
+(add-to-list 'consult-buffer-sources
+              (list :name     "View"
+                    :narrow   ?v
+                    :category 'bookmark
+                    :face     'font-lock-keyword-face
+                    :history  'bookmark-view-history
+                    :action   #'consult--bookmark-action
+                    :items    #'bookmark-view-names)
+              'append)
+
+;; Modify bookmark source, such that views are hidden
+(setq consult--source-bookmark
+      (plist-put
+       consult--source-bookmark :items
+       (lambda ()
+         (bookmark-maybe-load-default-file)
+         (mapcar #'car
+                 (seq-remove (lambda (x)
+                               (eq #'bookmark-view-handler
+                                   (alist-get 'handler (cdr x))))
+                             bookmark-alist)))))
+#+end_src
+
 * Commands
 ** ~consult-line-literal~ which matches only literally
 
