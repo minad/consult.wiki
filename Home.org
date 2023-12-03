@@ -198,7 +198,8 @@ such that all commands reading a buffer name would preview the buffer.
 
 (defun consult-find-file-with-preview (prompt &optional dir default mustmatch initial pred)
   (interactive)
-  (let ((default-directory (or dir default-directory)))
+  (let ((default-directory (or dir default-directory))
+        (minibuffer-completing-file-name t))
     (consult--read #'read-file-name-internal :state (consult--file-preview)
                    :prompt prompt
                    :initial initial
