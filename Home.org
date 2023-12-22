@@ -684,13 +684,14 @@ whether it should preview the contents or not.
     (let ((orig-state (consult--buffer-state))
           (filter (lambda (action cand)
                     (if (or (eq action 'return)
-                            (let ((buffer (get-buffer cand)))
-                              (and buffer
-                                   (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer))))))
+                            (and-let* ((cand)
+                                       (buffer (get-buffer cand)))
+                              (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))))
                         cand
                       nil))))
       (lambda (action cand)
         (funcall orig-state action (funcall filter action cand)))))
+
 
   (setq consult--source-buffer
         (plist-put consult--source-buffer :state #'consult-buffer-state-no-exwm))
