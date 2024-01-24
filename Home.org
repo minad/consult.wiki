@@ -1095,13 +1095,13 @@ native compilation, I can increase the limit significantly. With native
 compilation, ~consult-line~ is near instant in my largest org file already.
 
 #+begin_src elisp
-  (defcustom my-consult-ripgrep-or-line-limit 300000
-    "Buffer size threshold for `my-consult-ripgrep-or-line'.
-  When the number of characters in a buffer exceeds this threshold,
-  `consult-ripgrep' will be used instead of `consult-line'."
+  (defcustom my/consult-ripgrep-or-line-limit 300000
+    "Buffer size threshold for `my/consult-ripgrep-or-line'.
+When the number of characters in a buffer exceeds this threshold,
+`consult-ripgrep' will be used instead of `consult-line'."
     :type 'integer)
 
-  (defun my-consult-ripgrep-or-line ()
+  (defun my/consult-ripgrep-or-line ()
     "Call `consult-line' for small buffers or `consult-ripgrep' for large files."
     (interactive)
     (if (or (not buffer-file-name)
@@ -1110,28 +1110,17 @@ compilation, ~consult-line~ is near instant in my largest org file already.
               (file-remote-p buffer-file-name))
             (jka-compr-get-compression-info buffer-file-name)
             (<= (buffer-size)
-                (/ my-consult-ripgrep-or-line-limit
+                (/ my/consult-ripgrep-or-line-limit
                    (if (eq major-mode 'org-mode) 4 1))))
         (consult-line)
       (when (file-writable-p buffer-file-name)
         (save-buffer))
-      (let ((consult-ripgrep-command
-             (concat "rg "
-                     "--null "
-                     "--line-buffered "
-                     "--color=ansi "
-                     "--max-columns=250 "
-                     "--no-heading "
-                     "--line-number "
-                     ;; adding these to default
-                     "--smart-case "
-                     "--hidden "
-                     "--max-columns-preview "
-                     ;; add back filename to get parsing to work
-                     "--with-filename "
-                     ;; defaults
-                     "-e ARG OPTS "
-                     (shell-quote-argument buffer-file-name))))
+      (let ((consult-ripgrep-args
+             (concat consult-ripgrep-args
+                     ;; filter to desired filename
+                     " -g "
+                     (shell-quote-argument (file-name-nondirectory buffer-file-name))
+                     " ")))
         (consult-ripgrep))))
 #+end_src
 
