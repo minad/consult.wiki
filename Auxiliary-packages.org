@@ -1,5 +1,5 @@
 You can integrate Consult with special programs or with other packages in the
-wider Emacs ecosystem. You may want to install some of theses packages depending
+wider Emacs ecosystem. You may want to install some of these packages depending
 on your preferences and requirements. Feel free to add your package here.
 
 - [[https://github.com/yadex205/consult-ag][consult-ag]]: Support for the [[https://github.com/ggreer/the_silver_searcher][Silver Searcher]] in the style of =consult-grep=.
