@@ -435,7 +435,7 @@ First, using advice, save the current location in the buffer.
     "Location of point before entering minibuffer.
 Used to preselect nearest headings and imenu items.")
 
-(defun consult--set-previous-point ()
+(defun consult--set-previous-point (&optional arg1 arg2)
   "Save location of point. Used before entering the minibuffer."
   (setq consult--previous-point (point)))
 
