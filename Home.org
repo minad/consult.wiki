@@ -1349,6 +1349,102 @@ variable ~consult-buffer-sources~.
            consult--source-project-file))
 #+end_src
 
+** Select both agenda files and agenda headings
+The following configuration uses the ~consult--multi~ API to present
+both the user's agenda files, and the headings in those files.
+
+#+begin_src emacs-lisp
+;; Tested with consult commit e222aacb656161233931c4ff27d7625f31f3aaf9
+;; `consult-org--headings' adds different text properties before this
+;; commit, so you'd have to tweak this code
+
+(defun my/consult-org-agenda-multi ()
+  "Jump to an Org agenda heading or file."
+  (interactive)
+  (require 'consult-org)
+  (consult--multi
+   (list
+    (my/consult--file-relative-source (org-agenda-files) org-directory)
+    (my/consult-org--heading-source '(nil nil agenda)))
+   :require-match t
+   :sort t))
+
+(defun my/consult--file-relative-source (filenames dir)
+  "File candidate source; FILENAMES are presented relative to DIR."
+  `(:name "Agenda File"
+    :category file
+    :narrow ?f ; type '< f' to narrow to filenames
+    :history file-name-history
+    :state ,#'consult--file-state
+    :items
+    ,(mapcar (lambda (f)
+               (propertize (file-relative-name f dir)
+                           'multi-category (cons 'file f)))
+             filenames)))
+
+(defun my/consult-org--heading-source
+    (items-args)
+  "Generate Org heading candidate source.
+ITEMS-ARGS is a list of arguments passed to `consult--org-headings' to generate
+the list of candidates."
+  `(:name "Agenda Heading"
+    :category org-heading
+    :items ,(apply #'consult-org--headings items-args)
+    :history consult-org--history
+    :narrow ,(consult-org--narrow)
+    :state ,#'my/consult-org--heading-state
+    :annotate ,(my/consult-org--annotate)))
+
+(defun my/consult-org--heading-state ()
+  "State function for Org headings with preview."
+  (consult--state-with-return
+   (my/consult-org--heading-preview)
+   #'my/consult-org--heading-jump))
+
+(defun my/consult-org--heading-preview ()
+  "The preview function used if selecting from a list of Org headings.
+Simply wraps `consult--jump-preview'."
+  ;; the closure that `consult--jump-preview' returns must be retained for the
+  ;; duration of completion, since it stores the list of overlays to remove
+  ;; ('restore' variable)
+  (let ((preview-fn (consult--jump-preview)))
+    (lambda (action cand)
+      (funcall preview-fn action
+               (when cand (get-text-property 0 'org-marker cand))))))
+
+(defun my/consult-org--heading-jump (heading)
+  "Jump to Org HEADING.
+Simply wraps `consult--jump'."
+  (consult--jump (get-text-property 0 'org-marker heading)))
+
+(defun my/consult-org--annotate ()
+  "Generate annotation function for Org headings.
+Also adds the filename relative to `org-directory' as an annotation."
+  (let ((ann-maxlens (list 0 0 0))) ; 1 elt per annotation type supported
+    (lambda (cand)
+      (let* ((props (get-text-property 0 'consult-org--heading cand))
+             (kwd (or (cadr props) ""))
+             (prio (if-let ((prio (caddr props)))
+                       (format #("[#%c]" 0 5 (face org-priority)) prio)
+                     ""))
+             (buf (cdddr props))
+             (file (file-relative-name (buffer-file-name (get-buffer buf))
+                                       (file-truename org-directory)))
+             (anns (list kwd prio file)))
+        ;; pad annotations so they're aligned into columns
+        (dotimes (i (length anns))
+          (when-let ((str (nth i anns)))
+            (let ((len (length str))
+                  (prevlen (nth i ann-maxlens))
+                  maxlen)
+              (if (>= prevlen len)
+                  (setq maxlen prevlen)
+                (setq maxlen len)
+                (setcar (nthcdr i ann-maxlens) maxlen))
+              (setcar (nthcdr i anns) (string-pad str maxlen)))))
+        (consult--annotate-align cand (mapconcat #'identity anns " "))))))
+#+end_src emacs-lisp
+
 ** Org clock
 
 The following is a simple command to select and clock into an agenda
