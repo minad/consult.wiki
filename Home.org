@@ -1349,7 +1349,7 @@ variable ~consult-buffer-sources~.
            consult--source-project-file))
 #+end_src
 
-** Select both agenda files and agenda headings
+** Org: select both agenda files and agenda headings
 The following configuration uses the ~consult--multi~ API to present
 both the user's agenda files, and the headings in those files.
 
