@@ -821,6 +821,34 @@ the "ERC" tab solely, so as to display the ERC related candidates ([[https://git
   (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+end_src
 
+** rcirc Buffers
+
+rcirc is an alternative IRC client. Since rcirc doesn't provide a way of retrieving its buffers, we need to create one:
+
+#+begin_src elisp
+(defun consult-rcirc--buffer-list ()
+  "Return the list of current rcirc buffers."
+  (let ((rcirc-buffers
+         (cl-remove-if-not
+          (lambda (buffer)
+            (with-current-buffer buffer
+              (eq major-mode 'rcirc-mode)))
+          (buffer-list))))
+    (cl-remove-duplicates
+      rcirc-buffers
+     :test #'equal)))
+
+(defvar rcirc-buffer-source
+  `(:name     "rcirc"
+              :hidden   t
+              :narrow   ?r
+              :category buffer
+              :state    ,#'consult--buffer-state
+              :items    ,(lambda () (mapcar #'buffer-name (consult-rcirc--buffer-list)))))
+
+(add-to-list 'consult-buffer-sources 'rcirc-buffer-source 'append)
+#+end_src
+
 ** Circe Buffers
 
 Circe is an alternative IRC client. Similar to ERC, Consult buffer sources
