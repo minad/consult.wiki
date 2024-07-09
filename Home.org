@@ -1116,6 +1116,34 @@ parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]]
            map))
 #+end_src
 
+** Call Everything through Consult on Windows
+Everything is a useful ~locate~-like program on MS Windows. If you install 
+Everything and it's [[https://www.voidtools.com/support/everything/command_line_interface/][command line program]],
+you can define a new Consult command to operate Everything from Emacs. 
+
+#+begin_src emacs-lisp
+(defcustom consult-everything-args
+  "es -r"
+  "Command line arguments for everything, see `consult-everything'.
+
+The default value is \"es -r\", which only works if you place the command line version of Everything (es.exe) in your PATH."
+  :type 'string)
+
+(defun consult--everything-builder (input)
+  "Build command line from INPUT."
+  (pcase-let ((`(,arg . ,opts) (consult--command-split input)))
+    (unless (string-blank-p arg)
+      (cons (append (consult--build-args consult-everything-args)
+                    (consult--split-escaped arg) opts)
+            (cdr (consult--default-regexp-compiler input 'basic t))))))
+
+(defun consult-everything (&optional initial)
+  "Search with `everything' for files matching input regexp given INITIAL input."
+  (interactive)
+  (find-file (consult--find "Everything: " #'consult--everything-builder initial)))
+#+end_src
+
+
 ** ~consult-ripgrep-or-line~ (~counsel-grep-or-swiper~ equivalent)
 
 If ~consult-line~ is slow in large buffers, this may be useful. Without
