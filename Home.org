@@ -1118,7 +1118,7 @@ parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]]
 
 ** Call Everything through Consult on Windows
 Everything is a useful ~locate~-like program on MS Windows. If you install 
-Everything and it's [[https://www.voidtools.com/support/everything/command_line_interface/][command line program]],
+Everything and its [[https://www.voidtools.com/support/everything/command_line_interface/][command line program]],
 you can define a new Consult command to operate Everything from Emacs. 
 
 #+begin_src emacs-lisp
