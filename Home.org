@@ -225,6 +225,19 @@ accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_n
   (advice-add #'orderless-regexp :filter-args #'fix-dollar)
   (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
+or 
+#+begin_src 
+  (defun +orderless-fix-dollar (word &optional _index _total)
+    (let ((consult-suffix
+           (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
+               (format "[%c-%c]*$"
+                       consult--tofu-char
+                       (+ consult--tofu-char consult--tofu-range -1))
+             "$")))
+    (concat word consult-suffix)))
+  (add-to-list 'orderless-affix-dispatch-alist '(?$ . +orderless-fix-dollar)))
+
+#+end_src
 
 *I recommend to use the Orderless style dispatchers for a more robust solution.
 See the next section for a sophisticated Orderless configuration.*
