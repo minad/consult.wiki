@@ -226,7 +226,7 @@ accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_n
   (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
 or 
-#+begin_src 
+#+begin_src emacs-lisp
   (defun +orderless-fix-dollar (word &optional _index _total)
     (let ((consult-suffix
            (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
