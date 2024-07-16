@@ -225,7 +225,7 @@ accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_n
   (advice-add #'orderless-regexp :filter-args #'fix-dollar)
   (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
-or 
+or
 #+begin_src emacs-lisp
   (defun +orderless-fix-dollar (word &optional _index _total)
     (let ((consult-suffix
@@ -676,9 +676,7 @@ with non-common path parts.
 
 ** Do not preview EXWM windows or Tramp buffers
 
-*NOTE:* This section relates to the issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]]. The recommended
-solution is to define an [[#exwm-buffers][custom EXWM-specific buffer source]] without preview as
-is described in another section of the wiki.
+*NOTE:* This section relates to the issues [[https://github.com/minad/consult/issues/178][#178]], [[https://github.com/minad/consult/issues/186][#186]], and [[https://github.com/minad/consult/issues/204][#204]].
 
 Consult's buffer preview functionality causes issues when used with EXWM.
 Because EXWM can only display an X buffer in one window at a time, previewing
@@ -686,33 +684,23 @@ the buffer removes it from the original window. If the buffer is shown in
 another frame, it will also fail to restore the X buffer after finishing buffer
 selection.
 
-Please take a look first at the [[#exwm-buffers][custom EXWM-specific buffer source]], which works
-around this problem in a clean way. Alternatively we can define a new buffer
-state function which checks whether the buffer is an EXWM buffer before deciding
-whether it should preview the contents or not.
+In order to solve this, you can use a [[#exwm-buffers][custom EXWM-specific buffer source]].
+Alternatively we can configure the predicate variable
+~consult-preview-excluded-buffers~ to exclude EXWM buffers from preview.
 
 #+BEGIN_SRC emacs-lisp
-  (defun consult-buffer-state-no-exwm ()
-    "Buffer state function that doesn't preview X buffers."
-    (let ((orig-state (consult--buffer-state))
-          (filter (lambda (action cand)
-                    (and (or (eq action 'return)
-                             (and-let* ((cand)
-                                        (buffer (get-buffer cand)))
-                               (not (eq 'exwm-mode (buffer-local-value 'major-mode buffer)))))
-                         cand))))
-      (lambda (action cand)
-        (funcall orig-state action (funcall filter action cand)))))
-
-  (setq consult--source-buffer
-        (plist-put consult--source-buffer :state #'consult-buffer-state-no-exwm))
+(setq consult-preview-excluded-buffers '(major-mode . exwm-mode))
 #+END_SRC
 
-This snippet defines a new ~:state~ function ~consult-buffer-state-no-exwm~ that we
-then use to replace the current ~:state~ function of ~consult--source-buffer~.
+Similarly one can exclude Tramp buffers from preview by configuring an
+appropriate predicate, which checks if the =default-directory= of the buffer is a
+=file-remote-p=. This helps if one uses Tramp over an unstable connections where
+Tramp buffer switching can be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
 
 Alternatively, if you wish to keep using previews with EXWM then add the
-following workaround to keep the minibuffer focused:
+following workaround to keep the minibuffer focused. But be aware that adding
+advices to your configuration can lead to upgrade issues, since the advice
+relies on internal Consult functionality.
 
 #+BEGIN_SRC emacs-lisp
   (defun consult-exwm-preview-fix (&rest _args)
@@ -723,29 +711,6 @@ following workaround to keep the minibuffer focused:
 
   (advice-add
       #'consult--buffer-preview :after #'consult-exwm-preview-fix)
-#+END_SRC
-
-Similarly one can exclude Tramp buffers from preview. This helps if one
-uses Tramp over an unstable connections where Tramp buffer switching can
-be slow or can hang ([[https://github.com/minad/consult/issues/224][#224]]).
-
-#+BEGIN_SRC emacs-lisp
-  (defun consult-buffer-state-no-tramp ()
-    "Buffer state function that doesn't preview Tramp buffers."
-    (let ((orig-state (consult--buffer-state))
-          (filter (lambda (action cand)
-                    (if (and cand
-                             (or (eq action 'return)
-                                 (let ((buffer (get-buffer cand)))
-                                   (and buffer
-                                        (not (file-remote-p (buffer-local-value 'default-directory buffer)))))))
-                        cand
-                      nil))))
-      (lambda (action cand)
-        (funcall orig-state action (funcall filter action cand)))))
-
-  (setq consult--source-buffer
-        (plist-put consult--source-buffer :state #'consult-buffer-state-no-tramp))
 #+END_SRC
 
 * Consult Buffer Sources
@@ -1130,9 +1095,9 @@ parent directory. See [[https://github.com/minad/consult/issues/596][issue 596]]
 #+end_src
 
 ** Call Everything through Consult on Windows
-Everything is a useful ~locate~-like program on MS Windows. If you install 
+Everything is a useful ~locate~-like program on MS Windows. If you install
 Everything and its [[https://www.voidtools.com/support/everything/command_line_interface/][command line program]],
-you can define a new Consult command to operate Everything from Emacs. 
+you can define a new Consult command to operate Everything from Emacs.
 
 #+begin_src emacs-lisp
 (defcustom consult-everything-args
