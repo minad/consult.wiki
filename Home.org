@@ -150,6 +150,27 @@ narrowing.
   (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+end_src
 
+Or to provide different rules based on the major-mode:
+
+#+BEGIN_SRC emacs-lisp
+  (defvar consult-initial-narrow-per-mode-config
+    '((rcirc-mode . ((consult-buffer . ?c)))))
+
+  (defun consult-initial-narrow ()
+    "Narrow consult buffers differently for different major modes.
+
+Allows consult to have initial narrowing for configurable buffer types
+and consult command types, contained in
+`consult-initial-narrow-per-mode-config'."
+    (when minibuffer--original-buffer
+      (when-let* ((original-mode (with-current-buffer minibuffer--original-buffer major-mode))
+                  (mode-config (alist-get original-mode consult-initial-narrow-per-mode-config))
+                  (command-prefix (alist-get this-command mode-config)))
+        (setq-local unread-command-events (append unread-command-events (list command-prefix 32))))))
+
+  (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
+#+END_SRC
+
 ** Cycle through narrowing keys
 
 You may want to cycle through all the narrowing keys with convenient left and
