@@ -2004,16 +2004,10 @@ This approach is very extensible, here are some examples
 
 (add-hook 'minibuffer-setup-hook #'+consult--tab-index-preselect)
 
-(defun consult-vertico--refresh ()
-  "Refresh completion UI."
-  (when vertico--input
-    (setq vertico--input t)
-    (vertico--exhibit)))
-
 (defun +consult--tab-index-refresh ()
   "Run `consult-vertico--refresh' if `this-command' in `+consult--tab-index-commands'."
   (when (memq this-command +consult--tab-index-commands)
-    (consult-vertico--refresh)))
+    (consult--vertico-refresh)))
 
 (advice-add #'vertico--setup :after #'+consult--tab-index-refresh)
 #+end_src
