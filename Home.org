@@ -241,28 +241,20 @@ strings. The problem can be fixed by adjusting the filter regular expressions
 accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/][this reddit post]] for more context.
 
 #+begin_src emacs-lisp
-  (defun fix-dollar (args)
-    (if (string-suffix-p "$" (car args))
-        (list (format "%s[%c-%c]*$"
-                      (substring (car args) 0 -1)
-                      consult--tofu-char
-                      (+ consult--tofu-char consult--tofu-range -1)))
-      args))
-  (advice-add #'orderless-regexp :filter-args #'fix-dollar)
-  (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
+(defun fix-dollar (args)
+  (if (string-suffix-p "$" (car args))
+      (list (concat (substring (car args) 0 -1) consult--tofu-regexp "*$"))
+    args))
+(advice-add #'orderless-regexp :filter-args #'fix-dollar)
+(advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
 or
 #+begin_src emacs-lisp
-  (defun +orderless-fix-dollar (word &optional _index _total)
-    (let ((consult-suffix
-           (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
-               (format "[%c-%c]*$"
-                       consult--tofu-char
-                       (+ consult--tofu-char consult--tofu-range -1))
-             "$")))
-    (concat word consult-suffix)))
-  (add-to-list 'orderless-affix-dispatch-alist '(?$ . +orderless-fix-dollar)))
-
+(defun +orderless-fix-dollar (word &optional _index _total)
+  (concat word (if (boundp 'consult--tofu-regexp)
+                   (concat consult--tofu-regexp "*$")
+                 "$")))
+(add-to-list 'orderless-affix-dispatch-alist '(?$ . +orderless-fix-dollar))
 #+end_src
 
 *I recommend to use the Orderless style dispatchers for a more robust solution.
@@ -277,11 +269,9 @@ See the next section for a sophisticated Orderless configuration.*
 
   (defun +orderless--consult-suffix ()
     "Regexp which matches the end of string with Consult tofu support."
-    (if (and (boundp 'consult--tofu-char) (boundp 'consult--tofu-range))
-        (format "[%c-%c]*$"
-                consult--tofu-char
-                (+ consult--tofu-char consult--tofu-range -1))
-      "$"))
+    (if (boundp 'consult--tofu-regexp)
+        (concat consult--tofu-regexp "*\\'")
+      "\\'"))
 
   ;; Recognizes the following patterns:
   ;; * .ext (file extension)
