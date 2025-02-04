@@ -240,6 +240,7 @@ Unfortunately $ does not work out of the box with ~consult-buffer~ and
 strings. The problem can be fixed by adjusting the filter regular expressions
 accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_narrowing_minibuffer_items_with/][this reddit post]] for more context.
 
+Use an advice:
 #+begin_src emacs-lisp
 (defun fix-dollar (args)
   (if (string-suffix-p "$" (car args))
@@ -248,7 +249,7 @@ accordingly. See [[https://www.reddit.com/r/emacs/comments/n43mdo/problem_with_n
 (advice-add #'orderless-regexp :filter-args #'fix-dollar)
 (advice-add #'prescient-regexp-regexp :filter-args #'fix-dollar)
 #+end_src
-or
+Or an Orderless style dispatcher:
 #+begin_src emacs-lisp
 (defun +orderless-fix-dollar (word &optional _index _total)
   (concat word (if (boundp 'consult--tofu-regexp)
@@ -257,7 +258,7 @@ or
 (add-to-list 'orderless-affix-dispatch-alist '(?$ . +orderless-fix-dollar))
 #+end_src
 
-*I recommend to use the Orderless style dispatchers for a more robust solution.
+*I recommend to use the Orderless style dispatcher as the more robust solution.
 See the next section for a sophisticated Orderless configuration.*
 
 ** @minad's orderless configuration
@@ -310,6 +311,7 @@ See the next section for a sophisticated Orderless configuration.*
                                         (symbol (styles +orderless-with-initialism)))
         orderless-component-separator #'orderless-escapable-split-on-space ;; allow escaping space with backslash!
         orderless-style-dispatchers (list #'+orderless-consult-dispatch
+                                          #'orderless-kwd-dispatch
                                           #'orderless-affix-dispatch)))
 #+end_src
 
