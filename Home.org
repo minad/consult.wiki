@@ -233,6 +233,35 @@ such that all commands reading a buffer name would preview the buffer.
                    :predicate pred)))
 #+end_src
 
+*** Previewing files for =project-find-file=
+
+Just like =find-file=, we can also enable file previews for
+=project.el= by adding a custom function to
+=project-read-file-name-function=.
+
+#+begin_src emacs-lisp
+(setq project-read-file-name-function #'consult-project-find-file-with-preview)
+
+(defun consult-project-find-file-with-preview (prompt all-files &optional pred hist _mb)
+  (let ((prompt (if (and all-files
+                         (file-name-absolute-p (car all-files)))
+                    prompt
+                  ( concat prompt
+                    ( format " in %s"
+                      (consult--fast-abbreviate-file-name default-directory)))))
+        (minibuffer-completing-file-name t))
+    (consult--read (mapcar
+                    (lambda (file)
+                      (file-relative-name file))
+                    all-files)
+                   :state (consult--file-preview)
+                   :prompt (concat prompt ": ")
+                   :require-match t
+                   :history hist
+                   :category 'file
+                   :predicate pred)))
+#+end_src
+
 ** Orderless style dispatchers (Ensure that the $ regexp works with ~consult-buffer~)
 
 Unfortunately $ does not work out of the box with ~consult-buffer~ and
