@@ -465,51 +465,91 @@ entry from the collect buffer.
 (advice-add #'consult-imenu :around #'my/consult-imenu-around-advice))
    #+end_src
 
-** Pre-select nearest heading for ~consult-org-heading~ and ~consult-outline~ using vertico
+** Pre-select nearest item for ~consult-org-heading~, ~consult-outline~, and ~consult-imenu~
 
 When looking at an outline of the current buffer, it can be nice to see the
 current and surrounding headings for context and to jump to nearby headings.
 These pieces of code will make the nearest heading or imenu item be
 automatically selected when those minibuffer commands are run.
 
-First, using advice, save the current location in the buffer.
+First we use ~advice-add~ to save the current point and ~consult-imenu--cache~,
+where we can get at it later in the minibuffer. Then we advise ~vertico--update~
+to select the nearest candidate if applicable.
 
 #+begin_src emacs-lisp
-(defvar consult--previous-point nil
+  (defvar consult--previous-point nil
     "Location of point before entering minibuffer.
-Used to preselect nearest headings and imenu items.")
+  Used to preselect nearest headings and imenu items.")
+  ;; `consult-imenu--cache' maps to `vertico--candidates', but the marker positions
+  ;; are not sorted. This is the best approximation thus far, because
+  ;; `vertico--candidates' from `consult-imenu' doesn't contain position.
+  (defvar consult--previous-imenu-cache nil
+    "Stores the consult-imenu--cache before entering minibuffer. Serves as a
+  proxy for `vertico--candidates', which for imenu does not include locations.")
 
-(defun consult--set-previous-point (&optional arg1 arg2)
-  "Save location of point. Used before entering the minibuffer."
-  (setq consult--previous-point (point)))
+  (defun consult--set-previous-point (&rest _)
+    "Save location of point before entering the minibuffer."
+    (setq consult--previous-point (point)))
 
-(advice-add #'consult-org-heading :before #'consult--set-previous-point)
-(advice-add #'consult-outline :before #'consult--set-previous-point)
-#+end_src
+  (defun consult--set-previous-imenu-cache (&rest _)
+    "Save imenu cache before entering the minibuffer."
+    (setq consult--previous-imenu-cache consult-imenu--cache))
 
-Advise ~vertico--update~ to select the nearest candidate if applicable.
-#+begin_src emacs-lisp
-(advice-add #'vertico--update :after #'consult-vertico--update-choose)
+  (advice-add #'consult-outline :before #'consult--set-previous-point)
+  (advice-add #'consult-org-heading :before #'consult--set-previous-point)
+  (advice-add #'consult-imenu :before #'consult--set-previous-point)
+  ;; NOTE: `consult-imenu--items' sets the cache, but we're not yet in the
+  ;; minibuffer, so buffer-local values are still available:
+  (advice-add #'consult-imenu--items :after #'consult--set-previous-imenu-cache)
 
-(defun consult-vertico--update-choose (&rest _)
-  "Pick the nearest candidate rather than the first after updating candidates."
-  (when (and consult--previous-point
-             (memq current-minibuffer-command
-                   '(consult-org-heading consult-outline)))
-    (setq vertico--index
-          (max 0 ; if none above, choose the first below
-               (1- (or (seq-position
-                        vertico--candidates
-                        consult--previous-point
-                        (lambda (cand point-pos) ; counts on candidate list being sorted
-                          (> (cl-case current-minibuffer-command
-                               (consult-outline
-                                (car (consult--get-location cand)))
-                               (consult-org-heading
-                                (get-text-property 0 'consult--candidate cand)))
-                             point-pos)))
-                       (length vertico--candidates))))))
-  (setq consult--previous-point nil))
+  (advice-add #'vertico--update :after #'consult-vertico--update-dispatch)
+
+  (defun consult-vertico--update-dispatch (&rest _)
+    "Dispatch from minibuffer to a few specialized commands to change how
+   vertico handles candidates."
+    (cl-case current-minibuffer-command
+      (consult-outline
+       (consult-vertico--outline-update-choose))
+      (consult-org-heading
+       (consult-vertico--outline-update-choose))
+      (consult-imenu
+       (consult-vertico--imenu-update-choose))
+      ))
+
+  (defun consult-vertico--outline-update-choose ()
+    "Pick the nearest outline candidate rather than the first after updating candidates."
+    (when consult--previous-point
+      (setq vertico--index
+            (max 0 ; if none above, choose the first below
+                 (1- (or (seq-position
+                          vertico--candidates
+                          consult--previous-point
+                          (lambda (cand point-pos) ; counts on candidate list being sorted
+                            (> (cl-case current-minibuffer-command
+                                 (consult-outline
+                                  (car (consult--get-location cand)))
+                                 (consult-org-heading
+                                  (get-text-property 0 'consult--candidate cand)))
+                               point-pos)))
+                         (length vertico--candidates))))))
+    (setq consult--previous-point nil))
+
+  (defun consult-vertico--imenu-update-choose ()
+    "Pick the nearest imenu candidate rather than the first after updating candidates."
+    (when (and consult--previous-point
+               consult--previous-imenu-cache)
+      (setq vertico--index
+            (let ((mindist most-positive-fixnum) (index 0))
+              (dotimes (i (length (cdr consult--previous-imenu-cache)))
+                (progn (setq dist (abs (- consult--previous-point
+                                          (cdr (elt (cdr consult--previous-imenu-cache) i)))))
+                       (when (< dist mindist)
+                         (setq index i
+                               mindist dist))
+                       ))
+              index)))
+    (setq consult--previous-point nil
+          consult--previous-imenu-cache nil))
 #+end_src
 
 ** Temporarily override ~consult-ripgrep-args~
