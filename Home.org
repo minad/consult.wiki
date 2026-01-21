@@ -133,7 +133,7 @@ See issue [[https://github.com/minad/consult/issues/203][#203]] for more context
 
 #+begin_src elisp
   (dolist (src consult-buffer-sources)
-    (unless (eq src 'consult--source-buffer)
+    (unless (eq src 'consult-source-buffer)
       (set src (plist-put (symbol-value src) :hidden t))))
 #+end_src
 
