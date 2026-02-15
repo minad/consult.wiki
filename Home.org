@@ -1055,6 +1055,53 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
   (push consult--source-perspective consult-buffer-sources)
 #+end_src
 
+** Asynchronus `consult-buffer-source` example
+
+You can set up consult buffer to use `fdfind` to search through all file names in your home directory and at the same time use `ripgrep` to search through search the contents of your `org-mode`` directory.
+
+#+begin_src emacs-lisp
+  (defvar user/consult-source-filesystem
+    `(:name     "Find"
+      :narrow   (?w . "Find")
+      :category file
+      :face     consult-file
+      :history  file-name-history
+      ;; Synchronously fetch the file list using fd
+      :items    ,(lambda ()
+                   (when (executable-find "fdfind")
+                     (let ((default-directory (expand-file-name "~/")))
+                       ;; Prepend ~/ to each relative path so find-file opens them correctly
+                       (mapcar (lambda (file) (concat "~/" file))
+                               (ignore-errors
+                                  (process-lines "fdfind"
+                                                "--follow"
+                                                "--type" "f"
+                                                "--hidden"
+                                                "--exclude" ".git"
+                                                "--color" "never"))))))
+      :action   ,#'consult--file-action))
+
+  (defvar user/consult-source-org-directory
+    `(:name     "Org Directory"
+      :narrow   (?O . "Org")
+      :category consult-grep
+      :history  (:input consult--grep-history)
+      :state    ,#'consult--grep-state
+      :action   ,#'consult--file-action
+      :async
+      ,(consult--process-collection
+           (consult--ripgrep-make-builder
+            (list (expand-file-name "~/your-org-directory")))
+         :transform
+         (consult--grep-format
+          (consult--ripgrep-make-builder
+           (list (expand-file-name "~/your-org-directory"))))
+         :file-handler t)))
+
+(add-to-list 'consult-buffer-sources 'user/consult-source-filesystem 'append)
+(add-to-list 'consult-buffer-sources 'user/consult-source-org-directory'append)
+#+end_src
+
 ** Bookmark views
 
 Sources can be added directly to the =consult-buffer-source= list for convenience.
