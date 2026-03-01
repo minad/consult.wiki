@@ -1081,22 +1081,22 @@ You can set up consult buffer to use `fdfind` to search through all file names i
                                                 "--color" "never"))))))
       :action   ,#'consult--file-action))
 
-  (defvar user/consult-source-org-directory
-    `(:name     "Org Directory"
-      :narrow   (?O . "Org")
-      :category consult-grep
-      :history  (:input consult--grep-history)
-      :state    ,#'consult--grep-state
-      :action   ,#'consult--file-action
-      :async
-      ,(consult--process-collection
-           (consult--ripgrep-make-builder
-            (list (expand-file-name "~/your-org-directory")))
-         :transform
-         (consult--grep-format
-          (consult--ripgrep-make-builder
-           (list (expand-file-name "~/your-org-directory"))))
-         :file-handler t)))
+(defvar user/consult-source-user-directory
+  `(:name     "Org Directory rg"
+    :narrow   ?m
+    :category consult-grep
+    :history  consult--grep-history
+    :state    ,#'consult--grep-state
+    :action   ,(lambda (c) (consult--jump (consult--grep-position c)))
+    :async
+    ,(consult--process-collection
+         (consult--ripgrep-make-builder
+          (list (expand-file-name "~/your-org-directory")))
+       :transform
+       (consult--grep-format
+        (consult--ripgrep-make-builder
+         (list (expand-file-name "~/your-org-directory"))))
+       :file-handler t)))
 
 (add-to-list 'consult-buffer-sources 'user/consult-source-filesystem 'append)
 (add-to-list 'consult-buffer-sources 'user/consult-source-org-directory'append)
