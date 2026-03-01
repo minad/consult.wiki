@@ -1057,7 +1057,7 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
 
 ** Asynchronus `consult-buffer-source` example
 
-You can set up consult buffer to use `fdfind` to search through all file names in your home directory and at the same time use `ripgrep` to search through search the contents of your `org-mode`` directory.
+You can set up consult buffer to use `fdfind` to search through all file names in your home directory and at the same time use `ripgrep` to search through search the contents of your `org-mode`` directory. See also [[https://github.com/armindarvish/consult-omni][consult-omni]].
 
 #+begin_src emacs-lisp
   (defvar user/consult-source-filesystem
