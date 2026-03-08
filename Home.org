@@ -236,6 +236,28 @@ such that all commands reading a buffer name would preview the buffer.
                    :predicate pred)))
 #+end_src
 
+We can also mimic the default behavior of =find-file=, whereby it will:
+    1. Automatically insert the CWD into the minibuffer
+    2. Automatically discard all parts of an invalid path, i.e. one that contains sequences such as =//= or =/~=. In that case, all input up to and including the first =/= is discarded. This allows us to disregard the initial guess if we so wish and start typing an absolute path immediately after entering the minibuffer. This behavior depends on whether =file-name-shadow-mode= is enabled or not; refer to its documentation for more information.
+
+We can achieve the first by passing the =default-directory= as the =:initial= keyword arg, and the second by wrapping the call to =consult-read= in the builtin function =substitute-in-file-name=:
+
+#+begin_src  emacs-lisp
+(setq read-file-name-function #'consult-find-file-with-preview)
+
+(defun consult-find-file-with-preview (prompt &optional dir default mustmatch initial pred)
+  (interactive)
+  (let ((default-directory (or dir default-directory))
+        (minibuffer-completing-file-name t))
+    (substitute-in-file-name
+     (consult--read #'read-file-name-internal
+                    :state (consult--file-preview)
+                    :prompt prompt
+                    :initial (abbreviate-file-name default-directory)
+                    :require-match mustmatch
+                    :predicate pred))))
+#+end_src
+
 *** Previewing files for =project-find-file=
 
 Just like =find-file=, we can also enable file previews for
