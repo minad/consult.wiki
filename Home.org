@@ -1080,26 +1080,31 @@ Use ~consult-buffer~ with [[https://github.com/nex3/perspective-el][perspective-
 You can set up consult buffer to use `fdfind` to search through all file names in your home directory and at the same time use `ripgrep` to search through search the contents of your `org-mode`` directory. See also [[https://github.com/armindarvish/consult-omni][consult-omni]].
 
 #+begin_src emacs-lisp
-  (defvar user/consult-source-filesystem
+  (defvar bhw/consult-source-filesystem
     `(:name     "Find"
-      :narrow   (?w . "Find")
+      :narrow   ?f
       :category file
       :face     consult-file
       :history  file-name-history
-      ;; Synchronously fetch the file list using fd
-      :items    ,(lambda ()
-                   (when (executable-find "fdfind")
-                     (let ((default-directory (expand-file-name "~/")))
-                       ;; Prepend ~/ to each relative path so find-file opens them correctly
-                       (mapcar (lambda (file) (concat "~/" file))
-                               (ignore-errors
-                                  (process-lines "fdfind"
-                                                "--follow"
-                                                "--type" "f"
-                                                "--hidden"
-                                                "--exclude" ".git"
-                                                "--color" "never"))))))
-      :action   ,#'consult--file-action))
+      :action   ,#'consult--file-action
+      :state    ,#'consult--file-preview
+      ;; Async: `fd' filters by the typed input, so nothing is materialized
+      ;; until you type >= `consult-async-min-input' (default 3) chars. `fd'
+      ;; still honors the global ignore file (~/.config/fd/ignore), so Trash
+      ;; etc. stay excluded. The `let' bakes our flags into the builder closure
+      ;; WITHOUT mutating the global `consult-fd-args' (so plain `M-x
+      ;; consult-fd' is unaffected). `--search-path' yields absolute paths;
+      ;; `abbreviate-file-name' restores the ~/ display of the old source.
+      :async
+      ,(let ((consult-fd-args
+              '((if (executable-find "fdfind" 'remote) "fdfind" "fd")
+                "--full-path --color=never --hidden --follow --type f --exclude .git")))
+         (consult--process-collection
+             (consult--fd-make-builder (list (expand-file-name "~")))
+           :transform (consult--async-map #'abbreviate-file-name)
+           :highlight t
+           :file-handler t))))
+
 
 (defvar user/consult-source-user-directory
   `(:name     "Org Directory rg"
