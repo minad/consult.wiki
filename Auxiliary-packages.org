@@ -2,6 +2,7 @@ You can integrate Consult with special programs or with other packages in the
 wider Emacs ecosystem. You may want to install some of these packages depending
 on your preferences and requirements. Feel free to add your package here.
 
+- [[https://github.com/jdtsmith/consult-ripfd][consult-ripfd]]: `ripgrep` and `fd` combined for fast, precise searching within files matched by name, mod-time, size, etc.
 - [[https://github.com/yadex205/consult-ag][consult-ag]]: Support for the [[https://github.com/ggreer/the_silver_searcher][Silver Searcher]] in the style of =consult-grep=.
 - [[https://github.com/youngker/consult-codesearch.el][consult-codesearch]]: Integration with [[https://github.com/google/codesearch][Code Search]].
 - [[https://github.com/mohkale/consult-company][consult-company]]: Completion at point using the [[https://github.com/company-mode/company-mode][Company]] backends.
