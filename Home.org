@@ -176,6 +176,32 @@ and consult command types, contained in
   (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
 #+END_SRC
 
+Or even to provide different rules based on the specific file:
+
+#+BEGIN_SRC emacs-lisp
+    (defvar consult-initial-narrow-per-mode-and-file-config
+      `((rcirc-mode . ((consult-buffer . ?c))
+        (,user-init-file . ((consult-imenu . ?p))))))
+
+    (defun consult-initial-narrow ()
+      "Narrow consult buffers differently for different major modes.
+
+  Allows consult to have initial narrowing for configurable buffer types
+  and consult command types, contained in
+  `consult-initial-narrow-per-mode-and-file-config'."
+      (when minibuffer--original-buffer
+        (when-let* ((original-mode (with-current-buffer minibuffer--original-buffer major-mode))
+                    (original-file (or (buffer-file-name minibuffer--original-buffer) t))
+                    (mode-config (append
+                                  (and (stringp original-file)
+                                       (alist-get original-file consult-initial-narrow-per-mode-and-file-config))
+                                  (alist-get original-mode consult-initial-narrow-per-mode-and-file-config)))
+                    (command-prefix (alist-get this-command mode-config)))
+          (setq-local unread-command-events (append unread-command-events (list command-prefix 32))))))
+
+    (add-hook 'minibuffer-setup-hook #'consult-initial-narrow)
+#+END_SRC
+
 ** Cycle through narrowing keys
 
 You may want to cycle through all the narrowing keys with convenient left and
@@ -803,6 +829,30 @@ relies on internal Consult functionality.
   (advice-add
       #'consult--buffer-preview :after #'consult-exwm-preview-fix)
 #+END_SRC
+
+** Preventing previews of .gpg files
+When using =consult-buffer= to view recent files, one might end up
+previewing a .gpg file, which will immediately require them to enter a
+password to decrypt it. A bit of advice can solve this problem.
+
+Please keep in mind that this advice relies on internal Consult
+functions, and may cause issues when upgrading as a result.
+
+#+begin_src emacs-lisp
+  (define-advice consult--file-preview (:filter-return (preview-fn) no-gpg)
+    (add-function :filter-args (var preview-fn) #'my/consult-no-preview-gpg)
+    preview-fn)
+
+  (defun my/consult-no-preview-gpg (args)
+    "If the candidate file ends with \".gpg\", replace it with nil."
+    (cl-destructuring-bind (action &optional cand) args
+      (if (and cand
+               (string-match-p "\\.gpg$" cand))
+          (list action nil)
+        args)))
+#+end_src
+
+
 
 * Consult Buffer Sources
 ** Point register source
