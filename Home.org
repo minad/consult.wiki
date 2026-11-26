@@ -575,7 +575,7 @@ to select the nearest candidate if applicable.
                                  (consult-outline
                                   (car (consult--get-location cand)))
                                  (consult-org-heading
-                                  (get-text-property 0 'consult--candidate cand)))
+                                  (get-text-property 0 'org-marker cand)))
                                point-pos)))
                          (length vertico--candidates))))))
     (setq consult--previous-point nil))
